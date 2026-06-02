@@ -45,9 +45,7 @@ export default function JogoScreen({ player, onFinish }: Props) {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const configRef = useRef<Configuracao | null>(null)
   const timeLeftRef = useRef(120)
-  const startedRef = useRef(false)
   const finishedRef = useRef(false)
-
   const scoreAnim = useRef(new Animated.Value(1)).current
 
   useEffect(() => {
@@ -63,13 +61,7 @@ export default function JogoScreen({ player, onFinish }: Props) {
     if (finishedRef.current) return
     finishedRef.current = true
     clearInterval(timerRef.current!)
-    const updated: Player = {
-      ...player,
-      pontuacao: finalScore,
-      pares: pairs,
-      tempo: elapsed,
-      data: new Date().toISOString(),
-    }
+    const updated: Player = { ...player, pontuacao: finalScore, pares: pairs, tempo: elapsed, data: new Date().toISOString() }
     savePlayer(updated).then(() => onFinish(updated))
   }, [player, onFinish])
 
@@ -80,8 +72,7 @@ export default function JogoScreen({ player, onFinish }: Props) {
       timeLeftRef.current -= 1
       setTimeLeft(timeLeftRef.current)
       if (timeLeftRef.current <= 0) {
-        const elapsed = Math.floor((Date.now() - startAt) / 1000)
-        finish(scoreRef.current, matchedRef.current.length / 2, elapsed)
+        finish(scoreRef.current, matchedRef.current.length / 2, Math.floor((Date.now() - startAt) / 1000))
       }
     }, 1000)
     return () => clearInterval(timerRef.current!)
@@ -89,8 +80,8 @@ export default function JogoScreen({ player, onFinish }: Props) {
 
   const animateScore = () => {
     Animated.sequence([
-      Animated.timing(scoreAnim, { toValue: 1.6, duration: 120, useNativeDriver: false }),
-      Animated.timing(scoreAnim, { toValue: 1, duration: 200, useNativeDriver: false }),
+      Animated.timing(scoreAnim, { toValue: 1.5, duration: 120, useNativeDriver: false }),
+      Animated.timing(scoreAnim, { toValue: 1, duration: 180, useNativeDriver: false }),
     ]).start()
   }
 
@@ -124,70 +115,88 @@ export default function JogoScreen({ player, onFinish }: Props) {
           const timeBonus = cfg ? Math.round((timeLeftRef.current / cfg.tempoMaximo) * cfg.bonusTempo) : 0
           scoreRef.current += timeBonus
           setScoreDisplay(scoreRef.current)
-          setTimeout(() => {
-            finish(scoreRef.current, newMatched.length / 2, cfg ? cfg.tempoMaximo - timeLeftRef.current : 0)
-          }, 600)
+          setTimeout(() => finish(scoreRef.current, newMatched.length / 2, cfg ? cfg.tempoMaximo - timeLeftRef.current : 0), 600)
         }
       } else {
-        setTimeout(() => {
-          setFlipped([])
-          setLocked(false)
-        }, 900)
+        setTimeout(() => { setFlipped([]); setLocked(false) }, 900)
       }
     }
   }
 
-  const cfg = config
-  const timerPct = cfg ? timeLeft / cfg.tempoMaximo : 1
-  const timerColor = timeLeft < 20 ? C.danger : timeLeft < 45 ? C.warning : C.neonGreen
-  const pairsFound = matched.length / 2
-
-  // Calcular tamanho das cartas em função da tela real
-  const COLS = 3
-  const ROWS = 4
-  const MARGIN = 5
+  // ── Layout: 4 colunas × 3 linhas ──────────────────────────────────────────
+  const COLS = 4
+  const ROWS = 3
+  const CARD_MARGIN = 4
   const { width: sw, height: sh } = Dimensions.get('window')
-  const HEADER_H = 60
-  const TIMER_H = 36
-  const GRID_PAD = 12
-  const availW = sw - GRID_PAD * 2 - MARGIN * 2 * COLS
-  const availH = sh - HEADER_H - TIMER_H - GRID_PAD * 2 - MARGIN * 2 * ROWS
-  const cardW = availW / COLS
-  const cardH = availH / ROWS
-  // Usar a menor dimensão para manter proporção e garantir que caiba
-  const finalW = Math.min(cardW, cardH * 0.72)
-  const finalH = finalW / 0.72
+  const HEADER_H = 64
+  const TITLE_H = 72
+  const FOOTER_H = 64
+  const GRID_PAD = 8
+  const availW = sw - GRID_PAD * 2 - CARD_MARGIN * 2 * COLS
+  const availH = sh - HEADER_H - TITLE_H - FOOTER_H - GRID_PAD * 2 - CARD_MARGIN * 2 * ROWS
+  const byWidth = availW / COLS
+  const byHeight = availH / ROWS
+  const cardW = Math.min(byWidth, byHeight * 0.72)
+  const cardH = cardW / 0.72
 
-  // Agrupar cartas em linhas de 3
   const rows: (typeof cards)[] = []
   for (let i = 0; i < cards.length; i += COLS) rows.push(cards.slice(i, i + COLS))
 
+  const timerColor = timeLeft < 20 ? C.danger : timeLeft < 45 ? C.warning : C.neonGreen
+  const mm = String(Math.floor(timeLeft / 60)).padStart(2, '0')
+  const ss = String(timeLeft % 60).padStart(2, '0')
+
   return (
     <View style={styles.container}>
+
+      {/* ── HEADER ─────────────────────────────────────────────────────── */}
       <View style={styles.header}>
-        <View style={styles.statBox}>
-          <Text style={styles.statLabel}>JOGADOR</Text>
-          <Text style={styles.statValue} numberOfLines={1}>{player.nome}</Text>
+        {/* Logo */}
+        <View style={styles.headerLogo}>
+          <View style={styles.miniLogoBox}>
+            <Text style={styles.miniLogoLine}>VAN</Text>
+            <Text style={styles.miniLogoLine}>DER</Text>
+            <Text style={styles.miniLogoLine}>ALE</Text>
+          </View>
         </View>
-        <View style={styles.statBox}>
-          <Text style={styles.statLabel}>PARES</Text>
-          <Text style={styles.statValue}>{pairsFound}/6</Text>
-        </View>
-        <Animated.View style={[styles.statBox, { transform: [{ scale: scoreAnim }] }]}>
+
+        <View style={styles.headerDivV} />
+
+        {/* Pontos */}
+        <View style={styles.headerStat}>
           <Text style={styles.statLabel}>PONTOS</Text>
-          <Text style={[styles.statValue, { color: C.neonGreen }]}>{scoreDisplay}</Text>
-        </Animated.View>
-      </View>
-
-      <View style={styles.timerRow}>
-        <View style={styles.timerBarBg}>
-          <Animated.View style={[styles.timerBarFill, { width: `${timerPct * 100}%` as any, backgroundColor: timerColor }]} />
+          <Animated.Text style={[styles.statValue, { transform: [{ scale: scoreAnim }] }]}>
+            {scoreDisplay}
+          </Animated.Text>
         </View>
-        <Text style={[styles.timerText, { color: timerColor }]}>
-          {String(Math.floor(timeLeft / 60)).padStart(2, '0')}:{String(timeLeft % 60).padStart(2, '0')}
-        </Text>
+
+        {/* Raio divisor */}
+        <Text style={styles.headerBolt}>⚡</Text>
+
+        {/* Pares */}
+        <View style={styles.headerStat}>
+          <Text style={styles.statLabel}>PARES ACERTOS</Text>
+          <Text style={styles.statValue}>{matched.length}/{cards.length}</Text>
+        </View>
+
+        {/* Tempo */}
+        <View style={styles.headerStat}>
+          <Text style={styles.statLabel}>TEMPO</Text>
+          <Text style={[styles.statValue, { color: timerColor }]}>{mm}:{ss}</Text>
+        </View>
       </View>
 
+      {/* ── TÍTULO ─────────────────────────────────────────────────────── */}
+      <View style={styles.titleSection}>
+        <View style={styles.titleRow}>
+          <Text style={styles.titleBolt}>⚡</Text>
+          <Text style={styles.titleText}>ENCONTRE OS PARES!</Text>
+          <Text style={styles.titleBolt}>⚡</Text>
+        </View>
+        <Text style={styles.titleSub}>DIAS DA SEMANA  •  PRATOS DO DIA  •  E UMA CARTA ESPECIAL</Text>
+      </View>
+
+      {/* ── GRID ───────────────────────────────────────────────────────── */}
       <View style={styles.grid}>
         {rows.map((row, ri) => (
           <View key={ri} style={styles.gridRow}>
@@ -195,8 +204,8 @@ export default function JogoScreen({ player, onFinish }: Props) {
               <MemoryCard
                 key={card.id}
                 card={card}
-                cardWidth={finalW}
-                cardHeight={finalH}
+                cardWidth={cardW}
+                cardHeight={cardH}
                 isFlipped={flipped.includes(card.id)}
                 isMatched={matched.includes(card.id)}
                 onPress={() => handleCardPress(card.id)}
@@ -205,36 +214,126 @@ export default function JogoScreen({ player, onFinish }: Props) {
           </View>
         ))}
       </View>
+
+      {/* ── RODAPÉ / DICA ──────────────────────────────────────────────── */}
+      <View style={styles.footer}>
+        <View style={styles.footerRow}>
+          <Text style={styles.dicaLabel}>DICA</Text>
+          <Text style={styles.footerBolt}>⚡</Text>
+        </View>
+        <Text style={styles.footerText}>
+          ACERTE OS PARES PARA REVELAR INFORMAÇÕES{'\n'}SOBRE NOSSOS PRATOS E O VANDERALE!
+        </Text>
+        <Text style={styles.hopIcon}>🌿</Text>
+      </View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.black },
+  container: { flex: 1, backgroundColor: '#0d1408' },
+
+  /* header */
   header: {
+    height: 64,
     flexDirection: 'row',
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: C.darkGray,
+    alignItems: 'center',
+    backgroundColor: '#111',
+    borderBottomWidth: 2,
+    borderBottomColor: C.neonGreen,
+    paddingHorizontal: 8,
   },
-  statBox: { flex: 1, alignItems: 'center' },
-  statLabel: { color: C.textDim, fontFamily: 'monospace', fontSize: 9, letterSpacing: 2 },
-  statValue: { color: C.agedWhite, fontFamily: 'monospace', fontWeight: '900', fontSize: 15, marginTop: 2 },
-  timerRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10, gap: 10 },
-  timerBarBg: { flex: 1, height: 4, backgroundColor: C.darkGray, borderRadius: 2, overflow: 'hidden' },
-  timerBarFill: { height: '100%', borderRadius: 2 },
-  timerText: { fontFamily: 'monospace', fontSize: 13, letterSpacing: 2, minWidth: 48, textAlign: 'right' },
+  headerLogo: { paddingHorizontal: 4 },
+  miniLogoBox: {
+    borderWidth: 2,
+    borderColor: '#111',
+    backgroundColor: C.agedWhite,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    alignItems: 'center',
+  },
+  miniLogoLine: {
+    fontFamily: 'monospace',
+    fontWeight: '900',
+    fontSize: 9,
+    color: '#111',
+    letterSpacing: 1,
+    lineHeight: 11,
+  },
+  headerDivV: { width: 2, height: 36, backgroundColor: C.neonGreen, marginHorizontal: 8, opacity: 0.5 },
+  headerStat: { flex: 1, alignItems: 'center' },
+  statLabel: { color: C.textDim, fontFamily: 'monospace', fontSize: 8, letterSpacing: 1 },
+  statValue: { color: C.agedWhite, fontFamily: 'monospace', fontWeight: '900', fontSize: 18, marginTop: 1 },
+  headerBolt: { color: C.neonGreen, fontSize: 18, paddingHorizontal: 4 },
+
+  /* título */
+  titleSection: {
+    height: 72,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(57,255,20,0.2)',
+    paddingHorizontal: 12,
+  },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  titleBolt: { color: C.neonGreen, fontSize: 16 },
+  titleText: {
+    fontFamily: 'monospace',
+    fontWeight: '900',
+    fontSize: 20,
+    color: C.neonGreen,
+    letterSpacing: 2,
+    textShadowColor: C.neonGreen,
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 8,
+  },
+  titleSub: {
+    fontFamily: 'monospace',
+    fontSize: 9,
+    color: C.textDim,
+    letterSpacing: 1,
+    marginTop: 4,
+    textAlign: 'center',
+  },
+
+  /* grid */
   grid: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
   },
   gridRow: {
     flexDirection: 'row',
     justifyContent: 'center',
   },
+
+  /* rodapé */
+  footer: {
+    height: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(57,255,20,0.2)',
+    paddingHorizontal: 16,
+  },
+  footerRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  dicaLabel: {
+    fontFamily: 'monospace',
+    fontWeight: '900',
+    fontSize: 11,
+    color: C.neonGreen,
+    letterSpacing: 3,
+  },
+  footerBolt: { color: C.neonGreen, fontSize: 12 },
+  footerText: {
+    fontFamily: 'monospace',
+    fontSize: 9,
+    color: C.textDim,
+    textAlign: 'center',
+    letterSpacing: 1,
+    marginTop: 2,
+  },
+  hopIcon: { fontSize: 14, opacity: 0.6, marginTop: 2 },
 })

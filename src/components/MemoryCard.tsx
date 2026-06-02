@@ -15,11 +15,11 @@ type Props = {
   isFlipped: boolean
   isMatched: boolean
   onPress: () => void
+  cardWidth: number
+  cardHeight: number
 }
 
-type SizeProps = { cardWidth: number; cardHeight: number }
-
-export default function MemoryCard({ card, isFlipped, isMatched, onPress, cardWidth, cardHeight }: Props & SizeProps) {
+export default function MemoryCard({ card, isFlipped, isMatched, onPress, cardWidth, cardHeight }: Props) {
   const anim = useRef(new Animated.Value(0)).current
 
   useEffect(() => {
@@ -36,26 +36,38 @@ export default function MemoryCard({ card, isFlipped, isMatched, onPress, cardWi
   const frontOpacity = anim.interpolate({ inputRange: [0, 0.45, 0.55, 1], outputRange: [0, 0, 1, 1] })
   const backOpacity = anim.interpolate({ inputRange: [0, 0.45, 0.55, 1], outputRange: [1, 1, 0, 0] })
 
+  const logoSize = Math.max(cardWidth * 0.22, 7)
+
   return (
     <TouchableOpacity
       onPress={onPress}
       disabled={isFlipped || isMatched}
       activeOpacity={0.85}
-      style={[styles.container, { width: cardWidth, height: cardHeight }]}
+      style={[styles.container, { width: cardWidth, height: cardHeight, margin: 4 }]}
     >
-      {/* Card Back */}
+      {/* ── VERSO: logo VANDERALE ────────────────────────────────── */}
       <Animated.View
         style={[
           styles.card,
           styles.cardBack,
-          { transform: [{ rotateY: backRotate }], opacity: backOpacity, position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+          {
+            transform: [{ rotateY: backRotate }],
+            opacity: backOpacity,
+            position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+          },
         ]}
       >
-        <Text style={styles.backLogo}>V</Text>
-        <View style={styles.backDot} />
+        {/* borda interna */}
+        <View style={styles.backInner}>
+          <View style={styles.backLogoBox}>
+            <Text style={[styles.backLogoLine, { fontSize: logoSize, lineHeight: logoSize * 1.15 }]}>VAN</Text>
+            <Text style={[styles.backLogoLine, { fontSize: logoSize, lineHeight: logoSize * 1.15 }]}>DER</Text>
+            <Text style={[styles.backLogoLine, { fontSize: logoSize, lineHeight: logoSize * 1.15 }]}>ALE</Text>
+          </View>
+        </View>
       </Animated.View>
 
-      {/* Card Front */}
+      {/* ── FRENTE: conteúdo do par ──────────────────────────────── */}
       <Animated.View
         style={[
           styles.card,
@@ -67,8 +79,10 @@ export default function MemoryCard({ card, isFlipped, isMatched, onPress, cardWi
           <Image source={{ uri: card.imageUri }} style={styles.cardImage} resizeMode="cover" />
         ) : (
           <>
-            <Text style={styles.cardEmoji}>{card.emoji}</Text>
-            <Text style={styles.cardLabel} numberOfLines={2}>{card.label}</Text>
+            <Text style={[styles.cardEmoji, { fontSize: cardWidth * 0.28 }]}>{card.emoji}</Text>
+            <Text style={[styles.cardLabel, { fontSize: Math.max(cardWidth * 0.09, 7) }]} numberOfLines={2}>
+              {card.label}
+            </Text>
           </>
         )}
         {isMatched && <View style={styles.matchOverlay} />}
@@ -78,60 +92,67 @@ export default function MemoryCard({ card, isFlipped, isMatched, onPress, cardWi
 }
 
 const styles = StyleSheet.create({
-  container: {
-    margin: 4,
-  },
+  container: {},
   card: {
     width: '100%',
     height: '100%',
-    borderRadius: 8,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
     overflow: 'hidden',
   },
+
+  /* verso */
   cardBack: {
-    backgroundColor: '#111',
+    backgroundColor: C.agedWhite,
     borderColor: C.neonGreen,
   },
-  cardFront: {
-    backgroundColor: C.mediumGray,
-    borderColor: '#3a3a3a',
+  backInner: {
+    flex: 1,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    margin: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(57,255,20,0.3)',
   },
-  cardMatched: {
-    backgroundColor: '#0d1f0d',
-    borderColor: C.neonGreen,
+  backLogoBox: {
+    borderWidth: 2,
+    borderColor: '#111',
+    backgroundColor: C.agedWhite,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    alignItems: 'center',
   },
-  backLogo: {
-    color: C.neonGreen,
-    fontSize: 44,
+  backLogoLine: {
     fontFamily: 'monospace',
     fontWeight: '900',
-    textShadowColor: C.neonGreen,
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 12,
+    color: '#111',
+    letterSpacing: 2,
   },
-  backDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: C.neonGreen,
-    marginTop: 8,
-    opacity: 0.6,
+
+  /* frente */
+  cardFront: {
+    backgroundColor: C.agedWhite,
+    borderColor: C.neonGreen,
+  },
+  cardMatched: {
+    backgroundColor: '#d4f5c0',
+    borderColor: C.neonGreen,
+    borderWidth: 3,
   },
   cardEmoji: {
-    fontSize: 32,
-    marginBottom: 6,
+    marginBottom: 4,
   },
   cardLabel: {
-    color: C.agedWhite,
+    color: '#111',
     fontFamily: 'monospace',
-    fontSize: 10,
     textAlign: 'center',
-    fontWeight: '700',
+    fontWeight: '900',
     textTransform: 'uppercase',
     letterSpacing: 1,
-    paddingHorizontal: 4,
+    paddingHorizontal: 2,
   },
   cardImage: {
     width: '100%',
@@ -140,6 +161,6 @@ const styles = StyleSheet.create({
   matchOverlay: {
     position: 'absolute',
     top: 0, left: 0, right: 0, bottom: 0,
-    backgroundColor: 'rgba(57,255,20,0.08)',
+    backgroundColor: 'rgba(57,255,20,0.12)',
   },
 })
