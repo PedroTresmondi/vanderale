@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { View, Text, StyleSheet, Animated } from 'react-native'
+import { View, Text, StyleSheet, Animated, Dimensions } from 'react-native'
 import { C } from '../theme'
 import MemoryCard, { CardData } from '../components/MemoryCard'
 import { Player, Configuracao } from '../types'
@@ -142,6 +142,26 @@ export default function JogoScreen({ player, onFinish }: Props) {
   const timerColor = timeLeft < 20 ? C.danger : timeLeft < 45 ? C.warning : C.neonGreen
   const pairsFound = matched.length / 2
 
+  // Calcular tamanho das cartas em função da tela real
+  const COLS = 3
+  const ROWS = 4
+  const MARGIN = 5
+  const { width: sw, height: sh } = Dimensions.get('window')
+  const HEADER_H = 60
+  const TIMER_H = 36
+  const GRID_PAD = 12
+  const availW = sw - GRID_PAD * 2 - MARGIN * 2 * COLS
+  const availH = sh - HEADER_H - TIMER_H - GRID_PAD * 2 - MARGIN * 2 * ROWS
+  const cardW = availW / COLS
+  const cardH = availH / ROWS
+  // Usar a menor dimensão para manter proporção e garantir que caiba
+  const finalW = Math.min(cardW, cardH * 0.72)
+  const finalH = finalW / 0.72
+
+  // Agrupar cartas em linhas de 3
+  const rows: (typeof cards)[] = []
+  for (let i = 0; i < cards.length; i += COLS) rows.push(cards.slice(i, i + COLS))
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -169,14 +189,20 @@ export default function JogoScreen({ player, onFinish }: Props) {
       </View>
 
       <View style={styles.grid}>
-        {cards.map(card => (
-          <MemoryCard
-            key={card.id}
-            card={card}
-            isFlipped={flipped.includes(card.id)}
-            isMatched={matched.includes(card.id)}
-            onPress={() => handleCardPress(card.id)}
-          />
+        {rows.map((row, ri) => (
+          <View key={ri} style={styles.gridRow}>
+            {row.map(card => (
+              <MemoryCard
+                key={card.id}
+                card={card}
+                cardWidth={finalW}
+                cardHeight={finalH}
+                isFlipped={flipped.includes(card.id)}
+                isMatched={matched.includes(card.id)}
+                onPress={() => handleCardPress(card.id)}
+              />
+            ))}
+          </View>
         ))}
       </View>
     </View>
@@ -202,11 +228,13 @@ const styles = StyleSheet.create({
   timerText: { fontFamily: 'monospace', fontSize: 13, letterSpacing: 2, minWidth: 48, textAlign: 'right' },
   grid: {
     flex: 1,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 8,
-    alignContent: 'center',
+  },
+  gridRow: {
+    flexDirection: 'row',
     justifyContent: 'center',
   },
 })

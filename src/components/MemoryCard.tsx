@@ -17,7 +17,9 @@ type Props = {
   onPress: () => void
 }
 
-export default function MemoryCard({ card, isFlipped, isMatched, onPress }: Props) {
+type SizeProps = { cardWidth: number; cardHeight: number }
+
+export default function MemoryCard({ card, isFlipped, isMatched, onPress, cardWidth, cardHeight }: Props & SizeProps) {
   const anim = useRef(new Animated.Value(0)).current
 
   useEffect(() => {
@@ -39,7 +41,7 @@ export default function MemoryCard({ card, isFlipped, isMatched, onPress }: Prop
       onPress={onPress}
       disabled={isFlipped || isMatched}
       activeOpacity={0.85}
-      style={styles.container}
+      style={[styles.container, { width: cardWidth, height: cardHeight }]}
     >
       {/* Card Back */}
       <Animated.View
@@ -77,9 +79,7 @@ export default function MemoryCard({ card, isFlipped, isMatched, onPress }: Prop
 
 const styles = StyleSheet.create({
   container: {
-    width: '30%',
-    aspectRatio: 0.68,
-    margin: '1.5%',
+    margin: 4,
   },
   card: {
     width: '100%',
