@@ -10,7 +10,7 @@
     {
       "name": "Expo Web",
       "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
-      "runtimeArgs": ["node_modules\\expo\\bin\\cli", "start", "--web"],
+      "runtimeArgs": ["node_modules\\expo\\bin\\cli", "start", "--web", "--clear"],
       "port": 8081
     },
     {

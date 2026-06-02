@@ -1,0 +1,353 @@
+import React, { useState, useEffect, useCallback } from 'react'
+import {
+  View, Text, TouchableOpacity, StyleSheet, ScrollView,
+  TextInput, Alert, Platform,
+} from 'react-native'
+import { C } from '../theme'
+import VirtualKeyboard from '../components/VirtualKeyboard'
+import { getPlayers, getPremios, savePremios, getConfig, saveConfig, exportCSV } from '../db/storage'
+import { Player, Premio, Configuracao } from '../types'
+
+type Tab = 'ranking' | 'premios' | 'config'
+
+type Props = {
+  onClose: () => void
+}
+
+// PIN screen shown first
+function PinScreen({ onUnlock, onCancel }: { onUnlock: () => void; onCancel: () => void }) {
+  const [pin, setPin] = useState('')
+  const [error, setError] = useState(false)
+
+  const tryPin = async () => {
+    const { getConfig } = await import('../db/storage')
+    const cfg = await getConfig()
+    if (pin === cfg.pinAdmin) {
+      onUnlock()
+    } else {
+      setError(true)
+      setPin('')
+      setTimeout(() => setError(false), 1500)
+    }
+  }
+
+  return (
+    <View style={styles.container}>
+      <TouchableOpacity style={styles.backBtn} onPress={onCancel}>
+        <Text style={styles.backText}>← CANCELAR</Text>
+      </TouchableOpacity>
+      <View style={styles.pinHeader}>
+        <Text style={styles.pinTitle}>ADMIN</Text>
+        <Text style={styles.pinSubtitle}>Digite o PIN de acesso</Text>
+      </View>
+      <View style={styles.pinDisplay}>
+        {[0,1,2,3].map(i => (
+          <View key={i} style={[styles.pinDot, pin.length > i && styles.pinDotFilled, error && styles.pinDotError]} />
+        ))}
+      </View>
+      {error && <Text style={styles.pinError}>PIN incorreto</Text>}
+      <VirtualKeyboard value={pin} onChange={v => { setPin(v); setError(false) }} maxLength={4} mode="numeric" />
+      <TouchableOpacity
+        style={[styles.confirmBtn, pin.length < 4 && styles.btnDisabled]}
+        onPress={tryPin}
+        disabled={pin.length < 4}
+      >
+        <Text style={styles.confirmBtnText}>ENTRAR</Text>
+      </TouchableOpacity>
+    </View>
+  )
+}
+
+export default function DashboardScreen({ onClose }: Props) {
+  const [unlocked, setUnlocked] = useState(false)
+  const [tab, setTab] = useState<Tab>('ranking')
+  const [players, setPlayers] = useState<Player[]>([])
+  const [premios, setPremios] = useState<Premio[]>([])
+  const [config, setConfig] = useState<Configuracao | null>(null)
+
+  const load = useCallback(async () => {
+    const [p, pr, cfg] = await Promise.all([getPlayers(), getPremios(), getConfig()])
+    setPlayers(p.sort((a, b) => b.pontuacao - a.pontuacao))
+    setPremios(pr)
+    setConfig(cfg)
+  }, [])
+
+  useEffect(() => { if (unlocked) load() }, [unlocked])
+
+  const handleSaveConfig = async () => {
+    if (!config) return
+    await saveConfig(config)
+    Alert.alert('Salvo!', 'Configurações atualizadas.')
+  }
+
+  const handleSavePremios = async () => {
+    await savePremios(premios)
+    Alert.alert('Salvo!', 'Prêmios atualizados.')
+  }
+
+  const handleExport = async () => {
+    const csv = await exportCSV()
+    if (Platform.OS === 'web') {
+      const blob = new Blob([csv], { type: 'text/csv' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `vanderale-${new Date().toISOString().slice(0,10)}.csv`
+      a.click()
+    } else {
+      Alert.alert('CSV', csv.slice(0, 300) + '\n...')
+    }
+  }
+
+  if (!unlocked) {
+    return <PinScreen onUnlock={() => setUnlocked(true)} onCancel={onClose} />
+  }
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.topBar}>
+        <Text style={styles.topTitle}>DASHBOARD</Text>
+        <TouchableOpacity onPress={onClose}>
+          <Text style={styles.closeBtn}>✕ FECHAR</Text>
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.tabs}>
+        {(['ranking','premios','config'] as Tab[]).map(t => (
+          <TouchableOpacity key={t} style={[styles.tab, tab === t && styles.tabActive]} onPress={() => setTab(t)}>
+            <Text style={[styles.tabText, tab === t && styles.tabTextActive]}>
+              {t === 'ranking' ? 'RANKING' : t === 'premios' ? 'PRÊMIOS' : 'CONFIG'}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <ScrollView style={styles.content} contentContainerStyle={{ paddingBottom: 32 }}>
+        {tab === 'ranking' && (
+          <>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>TOP JOGADORES ({players.length})</Text>
+              <TouchableOpacity onPress={handleExport}>
+                <Text style={styles.exportBtn}>↓ CSV</Text>
+              </TouchableOpacity>
+            </View>
+            {players.length === 0 && (
+              <Text style={styles.emptyText}>Nenhum jogo registrado ainda.</Text>
+            )}
+            {players.slice(0, 50).map((p, i) => (
+              <View key={p.id} style={styles.rankRow}>
+                <Text style={[styles.rankPos, i < 3 && { color: C.neonGreen }]}>
+                  {i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i+1}.`}
+                </Text>
+                <View style={styles.rankInfo}>
+                  <Text style={styles.rankName}>{p.nome}</Text>
+                  <Text style={styles.rankSub}>{p.telefone} · {p.pares}/6 pares · {p.tempo}s</Text>
+                </View>
+                <Text style={styles.rankScore}>{p.pontuacao}</Text>
+              </View>
+            ))}
+          </>
+        )}
+
+        {tab === 'premios' && (
+          <>
+            <Text style={styles.sectionTitle}>FAIXAS DE PRÊMIOS</Text>
+            {premios.map((pr, i) => (
+              <View key={pr.id} style={styles.premioRow}>
+                <View style={styles.premioInputRow}>
+                  <Text style={styles.premioLabel}>NOME</Text>
+                  <TextInput
+                    style={styles.premioInput}
+                    value={pr.nome}
+                    onChangeText={v => {
+                      const next = [...premios]; next[i] = { ...next[i], nome: v }; setPremios(next)
+                    }}
+                    placeholderTextColor={C.textDim}
+                  />
+                </View>
+                <View style={styles.premioInputRow}>
+                  <Text style={styles.premioLabel}>DESCRIÇÃO</Text>
+                  <TextInput
+                    style={styles.premioInput}
+                    value={pr.descricao}
+                    onChangeText={v => {
+                      const next = [...premios]; next[i] = { ...next[i], descricao: v }; setPremios(next)
+                    }}
+                    placeholderTextColor={C.textDim}
+                  />
+                </View>
+                <View style={styles.premioRangeRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.premioLabel}>MIN PTS</Text>
+                    <TextInput
+                      style={styles.premioInputSmall}
+                      value={String(pr.faixaMin)}
+                      keyboardType="numeric"
+                      onChangeText={v => {
+                        const next = [...premios]; next[i] = { ...next[i], faixaMin: parseInt(v) || 0 }; setPremios(next)
+                      }}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.premioLabel}>MAX PTS</Text>
+                    <TextInput
+                      style={styles.premioInputSmall}
+                      value={String(pr.faixaMax)}
+                      keyboardType="numeric"
+                      onChangeText={v => {
+                        const next = [...premios]; next[i] = { ...next[i], faixaMax: parseInt(v) || 9999 }; setPremios(next)
+                      }}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.premioLabel}>ESTOQUE</Text>
+                    <TextInput
+                      style={styles.premioInputSmall}
+                      value={String(pr.estoque)}
+                      keyboardType="numeric"
+                      onChangeText={v => {
+                        const next = [...premios]; next[i] = { ...next[i], estoque: parseInt(v) || 0 }; setPremios(next)
+                      }}
+                    />
+                  </View>
+                </View>
+              </View>
+            ))}
+            <TouchableOpacity style={styles.saveBtn} onPress={handleSavePremios}>
+              <Text style={styles.saveBtnText}>SALVAR PRÊMIOS</Text>
+            </TouchableOpacity>
+          </>
+        )}
+
+        {tab === 'config' && config && (
+          <>
+            <Text style={styles.sectionTitle}>CONFIGURAÇÕES DO JOGO</Text>
+
+            <View style={styles.cfgRow}>
+              <Text style={styles.cfgLabel}>Pontos por par encontrado</Text>
+              <TextInput
+                style={styles.cfgInput}
+                value={String(config.pontosPorPar)}
+                keyboardType="numeric"
+                onChangeText={v => setConfig({ ...config, pontosPorPar: parseInt(v) || 100 })}
+              />
+            </View>
+            <View style={styles.cfgRow}>
+              <Text style={styles.cfgLabel}>Tempo máximo (segundos)</Text>
+              <TextInput
+                style={styles.cfgInput}
+                value={String(config.tempoMaximo)}
+                keyboardType="numeric"
+                onChangeText={v => setConfig({ ...config, tempoMaximo: parseInt(v) || 120 })}
+              />
+            </View>
+            <View style={styles.cfgRow}>
+              <Text style={styles.cfgLabel}>Bônus máximo de tempo</Text>
+              <TextInput
+                style={styles.cfgInput}
+                value={String(config.bonusTempo)}
+                keyboardType="numeric"
+                onChangeText={v => setConfig({ ...config, bonusTempo: parseInt(v) || 200 })}
+              />
+            </View>
+            <View style={styles.cfgRow}>
+              <Text style={styles.cfgLabel}>PIN Admin</Text>
+              <TextInput
+                style={styles.cfgInput}
+                value={config.pinAdmin}
+                keyboardType="numeric"
+                secureTextEntry
+                maxLength={6}
+                onChangeText={v => setConfig({ ...config, pinAdmin: v })}
+              />
+            </View>
+
+            <TouchableOpacity style={styles.saveBtn} onPress={handleSaveConfig}>
+              <Text style={styles.saveBtnText}>SALVAR CONFIGURAÇÕES</Text>
+            </TouchableOpacity>
+
+            <View style={styles.cfgDivider} />
+            <Text style={styles.cfgNote}>
+              Score máximo possível: {config.pontosPorPar * 6 + config.bonusTempo} pts
+              {'\n'}(6 pares × {config.pontosPorPar} + bônus tempo {config.bonusTempo})
+            </Text>
+          </>
+        )}
+      </ScrollView>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: C.black },
+  backBtn: { padding: 20 },
+  backText: { color: C.neonGreen, fontFamily: 'monospace', fontSize: 13, letterSpacing: 2 },
+  pinHeader: { alignItems: 'center', paddingVertical: 32 },
+  pinTitle: { color: C.neonGreen, fontFamily: 'monospace', fontWeight: '900', fontSize: 28, letterSpacing: 8 },
+  pinSubtitle: { color: C.agedWhite, fontFamily: 'monospace', fontSize: 13, marginTop: 8 },
+  pinDisplay: { flexDirection: 'row', justifyContent: 'center', gap: 16, marginBottom: 16 },
+  pinDot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: C.neonGreen },
+  pinDotFilled: { backgroundColor: C.neonGreen },
+  pinDotError: { borderColor: C.danger, backgroundColor: C.danger },
+  pinError: { color: C.danger, fontFamily: 'monospace', fontSize: 12, textAlign: 'center', marginBottom: 8 },
+  confirmBtn: { backgroundColor: C.neonGreen, margin: 24, padding: 18, alignItems: 'center' },
+  btnDisabled: { opacity: 0.35 },
+  confirmBtnText: { color: C.black, fontFamily: 'monospace', fontWeight: '900', fontSize: 16, letterSpacing: 4 },
+
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: C.darkGray,
+  },
+  topTitle: { color: C.neonGreen, fontFamily: 'monospace', fontWeight: '900', fontSize: 18, letterSpacing: 6 },
+  closeBtn: { color: C.textDim, fontFamily: 'monospace', fontSize: 13, letterSpacing: 2 },
+
+  tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: C.darkGray },
+  tab: { flex: 1, paddingVertical: 14, alignItems: 'center' },
+  tabActive: { borderBottomWidth: 2, borderBottomColor: C.neonGreen },
+  tabText: { color: C.textDim, fontFamily: 'monospace', fontSize: 11, letterSpacing: 2 },
+  tabTextActive: { color: C.neonGreen },
+
+  content: { flex: 1, padding: 20 },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+  sectionTitle: { color: C.agedWhite, fontFamily: 'monospace', fontWeight: '900', fontSize: 13, letterSpacing: 3, marginBottom: 16 },
+  exportBtn: { color: C.neonGreen, fontFamily: 'monospace', fontSize: 12, letterSpacing: 2 },
+
+  emptyText: { color: C.textDim, fontFamily: 'monospace', fontSize: 13, textAlign: 'center', marginTop: 32 },
+  rankRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.darkGray },
+  rankPos: { color: C.textDim, fontFamily: 'monospace', fontSize: 14, minWidth: 36 },
+  rankInfo: { flex: 1 },
+  rankName: { color: C.agedWhite, fontFamily: 'monospace', fontWeight: '700', fontSize: 13 },
+  rankSub: { color: C.textDim, fontFamily: 'monospace', fontSize: 10, marginTop: 2 },
+  rankScore: { color: C.neonGreen, fontFamily: 'monospace', fontWeight: '900', fontSize: 16 },
+
+  premioRow: {
+    borderWidth: 1, borderColor: C.darkGray, padding: 16, marginBottom: 16,
+  },
+  premioInputRow: { marginBottom: 10 },
+  premioLabel: { color: C.textDim, fontFamily: 'monospace', fontSize: 10, letterSpacing: 2, marginBottom: 4 },
+  premioInput: {
+    backgroundColor: C.darkGray, color: C.agedWhite, fontFamily: 'monospace',
+    fontSize: 13, padding: 10, borderWidth: 1, borderColor: C.mediumGray,
+  },
+  premioRangeRow: { flexDirection: 'row', gap: 8 },
+  premioInputSmall: {
+    backgroundColor: C.darkGray, color: C.agedWhite, fontFamily: 'monospace',
+    fontSize: 13, padding: 10, borderWidth: 1, borderColor: C.mediumGray,
+  },
+
+  saveBtn: { backgroundColor: C.neonGreen, padding: 18, alignItems: 'center', marginTop: 8 },
+  saveBtnText: { color: C.black, fontFamily: 'monospace', fontWeight: '900', fontSize: 14, letterSpacing: 3 },
+
+  cfgRow: { marginBottom: 20 },
+  cfgLabel: { color: C.textDim, fontFamily: 'monospace', fontSize: 11, letterSpacing: 2, marginBottom: 6 },
+  cfgInput: {
+    backgroundColor: C.darkGray, color: C.agedWhite, fontFamily: 'monospace',
+    fontSize: 16, padding: 12, borderWidth: 1, borderColor: C.mediumGray,
+  },
+  cfgDivider: { height: 1, backgroundColor: C.darkGray, marginVertical: 20 },
+  cfgNote: { color: C.textDim, fontFamily: 'monospace', fontSize: 11, lineHeight: 18 },
+})
