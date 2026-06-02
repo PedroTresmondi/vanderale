@@ -136,7 +136,7 @@ export default function LoginScreen({ onExistingPlayer, onNewPlayer, onBack }: P
         </Text>
 
         {/* Botão CADASTRAR */}
-        <TouchableOpacity style={styles.actionBtn} onPress={() => onNewPlayer('')} activeOpacity={0.8}>
+        <TouchableOpacity style={styles.actionBtn} onPress={() => setMode('phone')} activeOpacity={0.8}>
           <Text style={styles.actionIcon}>👤+</Text>
           <Text style={styles.actionText}>CADASTRAR</Text>
           <Text style={styles.actionBolt}>⚡</Text>
