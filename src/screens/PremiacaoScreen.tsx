@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, Animated, Linking } from 'react-native'
+import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native'
 import { C } from '../theme'
 import { wp, hp, fp } from '../scale'
 import { Cadastro, Partida, Premio } from '../types'
@@ -149,19 +149,15 @@ export default function PremiacaoScreen({ cadastro, partida, onPlayAgain, onHome
         {/* Share — flex 14 */}
         <View style={s.shareSection}>
           <View style={s.shareHeaderRow}>
-            <View style={s.shareLine} /><Text style={s.shareTitle}>COMPARTILHE SUA CONQUISTA!</Text><View style={s.shareLine} />
+            <View style={s.shareLine} />
+            <Text style={s.shareTitle}>COMPARTILHE!</Text>
+            <View style={s.shareLine} />
           </View>
-          <View style={s.socialRow}>
-            <TouchableOpacity style={s.socialBtn} onPress={() => Linking.openURL(`https://wa.me/?text=${encodeURIComponent(msg)}`)}>
-              <Text style={s.socialIco}>💬</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={s.socialBtn} onPress={() => Linking.openURL('https://www.instagram.com/')}>
-              <Text style={s.socialIco}>📸</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={s.socialBtn} onPress={() => Linking.openURL(`https://facebook.com/sharer/sharer.php?u=vanderale.com.br`)}>
-              <Text style={s.socialIco}>👍</Text>
-            </TouchableOpacity>
-          </View>
+          <Text style={s.shareEmoji}>📸</Text>
+          <Text style={s.shareMsg}>
+            Tire uma foto com o seu brinde{'\n'}e marque a gente no Instagram!
+          </Text>
+          <Text style={s.shareHandle}>@vanderale</Text>
           <Text style={s.hopIcon}>🌿</Text>
         </View>
       </Animated.View>
@@ -224,13 +220,13 @@ const s = StyleSheet.create({
   statDiv: { width: 1, backgroundColor: '#444', marginVertical: hp(1) },
 
   /* share */
-  shareSection: { flex: 10, alignItems: 'center', justifyContent: 'center' },
-  shareHeaderRow: { flexDirection: 'row', alignItems: 'center', width: '88%', marginBottom: hp(1) },
+  shareSection: { flex: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: wp(6) },
+  shareHeaderRow: { flexDirection: 'row', alignItems: 'center', width: '100%', marginBottom: hp(0.8) },
   shareLine: { flex: 1, height: 1, backgroundColor: '#888' },
-  shareTitle: { fontFamily: 'monospace', fontWeight: '700', fontSize: fp(1.8), color: '#444', letterSpacing: 1, marginHorizontal: wp(2), textAlign: 'center', textTransform: 'uppercase' },
-  socialRow: { flexDirection: 'row', gap: wp(5) },
-  socialBtn: { width: fp(8), height: fp(8), borderRadius: fp(4), borderWidth: 2, borderColor: '#444', backgroundColor: '#ddd', alignItems: 'center', justifyContent: 'center' },
-  socialIco: { fontSize: fp(4.5) },
+  shareTitle: { fontFamily: 'monospace', fontWeight: '700', fontSize: fp(2), color: '#444', letterSpacing: 2, marginHorizontal: wp(2), textAlign: 'center', textTransform: 'uppercase' },
+  shareEmoji: { fontSize: fp(5), marginBottom: hp(0.5) },
+  shareMsg: { fontFamily: 'monospace', fontSize: fp(2.2), color: '#555', textAlign: 'center', lineHeight: fp(3.5) },
+  shareHandle: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(3.5), color: C.neonGreen, letterSpacing: 2, marginTop: hp(0.6), textShadowColor: 'rgba(52,235,18,0.4)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 6 },
   hopIcon: { fontSize: fp(3), opacity: 0.5, marginTop: hp(0.5) },
 
   /* ações */
