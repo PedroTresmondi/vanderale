@@ -74,15 +74,20 @@ export default function DashboardScreen({ onClose }: Props) {
 
   useEffect(() => { if (unlocked) load() }, [unlocked])
 
+  const notify = (msg: string) => {
+    if (Platform.OS === 'web') (window as any).alert(msg)
+    else Alert.alert('Salvo!', msg)
+  }
+
   const handleSaveConfig = async () => {
     if (!config) return
     await saveConfig(config)
-    Alert.alert('Salvo!', 'Configurações atualizadas.')
+    notify('Configurações atualizadas.')
   }
 
   const handleSavePremios = async () => {
     await savePremios(premios)
-    Alert.alert('Salvo!', 'Prêmios atualizados.')
+    notify('Prêmios atualizados.')
   }
 
   const handleExport = async () => {
@@ -180,17 +185,16 @@ export default function DashboardScreen({ onClose }: Props) {
                   <TouchableOpacity
                     style={styles.deleteBtn}
                     onPress={() => {
-                      Alert.alert(
-                        'Excluir prêmio',
-                        `Remover "${pr.nome}"?`,
-                        [
+                      const doDelete = () => setPremios(prev => prev.filter((_, idx) => idx !== i))
+                      if (Platform.OS === 'web') {
+                        // Alert.alert não suporta callbacks no web — usa confirm nativo do browser
+                        if ((window as any).confirm(`Remover "${pr.nome}"?`)) doDelete()
+                      } else {
+                        Alert.alert('Excluir prêmio', `Remover "${pr.nome}"?`, [
                           { text: 'Cancelar', style: 'cancel' },
-                          {
-                            text: 'Excluir', style: 'destructive',
-                            onPress: () => setPremios(premios.filter((_, idx) => idx !== i)),
-                          },
-                        ]
-                      )
+                          { text: 'Excluir', style: 'destructive', onPress: doDelete },
+                        ])
+                      }
                     }}
                   >
                     <Text style={styles.deleteBtnText}>✕ EXCLUIR</Text>
