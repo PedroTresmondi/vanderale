@@ -1,5 +1,5 @@
 export const C = {
-  neonGreen: '#39FF14',
+  neonGreen: '#34EB12',
   black: '#0a0a0a',
   darkGray: '#1a1a1a',
   mediumGray: '#2a2a2a',
