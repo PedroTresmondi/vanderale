@@ -159,7 +159,7 @@ const s = StyleSheet.create({
   phoneInput: { fontFamily: 'monospace', fontSize: fp(5.5), color: C.agedWhite, letterSpacing: 4, textAlign: 'center' },
   placeholder: { color: C.textDim, fontSize: fp(3.5) },
   error: { color: C.danger, fontFamily: 'monospace', fontSize: fp(2), textAlign: 'center', marginTop: hp(0.5) },
-  kbWrap: { flex: 1 },
+  kbWrap: { flex: 1, justifyContent: 'flex-end' },
   confirmBtn: { backgroundColor: C.neonGreen, margin: wp(6), padding: hp(2), alignItems: 'center' },
   btnDis: { opacity: 0.35 },
   confirmTxt: { color: C.black, fontFamily: 'monospace', fontWeight: '900', fontSize: fp(3), letterSpacing: 4 },

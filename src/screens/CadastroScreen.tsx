@@ -71,7 +71,7 @@ const s = StyleSheet.create({
   input: { fontFamily: 'monospace', fontSize: fp(4.5), color: C.agedWhite, letterSpacing: 2, textAlign: 'center', fontWeight: '700' },
   placeholder: { color: C.textDim, fontSize: fp(3), fontWeight: '400' },
   error: { color: C.danger, fontFamily: 'monospace', fontSize: fp(2), textAlign: 'center', marginTop: hp(0.5) },
-  kbWrap: { flex: 1 },
+  kbWrap: { flex: 1, justifyContent: 'flex-end' },
   confirmBtn: { backgroundColor: C.neonGreen, margin: wp(6), padding: hp(2), alignItems: 'center' },
   btnDis: { opacity: 0.35 },
   confirmTxt: { color: C.black, fontFamily: 'monospace', fontWeight: '900', fontSize: fp(3), letterSpacing: 4 },
