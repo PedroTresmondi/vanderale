@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { Cadastro, Partida, Premio, Resgate, Configuracao } from '../types'
+import { Cadastro, Partida, Premio, Resgate, Sessao, Configuracao } from '../types'
 
 // ─── Chaves separadas por entidade ───────────────────────────────────────────
 const KEYS = {
@@ -7,6 +7,7 @@ const KEYS = {
   PARTIDAS:  'vanderale:partidas',
   PREMIOS:   'vanderale:premios',
   RESGATES:  'vanderale:resgates',
+  SESSOES:   'vanderale:sessoes',
   CONFIG:    'vanderale:config',
 }
 
@@ -47,6 +48,42 @@ export async function getCadastroByTelefone(telefone: string): Promise<Cadastro 
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// SESSÕES
+// ─────────────────────────────────────────────────────────────────────────────
+export async function getSessoes(): Promise<Sessao[]> {
+  const json = await AsyncStorage.getItem(KEYS.SESSOES)
+  return json ? JSON.parse(json) : []
+}
+
+/** Retorna a sessão ativa (sem dataFim). Cria automaticamente se não existir. */
+export async function getSessaoAtiva(): Promise<Sessao> {
+  const sessoes = await getSessoes()
+  const ativa = sessoes.find(s => !s.dataFim)
+  if (ativa) return ativa
+  const nova: Sessao = {
+    id: Date.now().toString(),
+    nome: `Ranking ${new Date().toLocaleDateString('pt-BR')}`,
+    dataInicio: new Date().toISOString(),
+  }
+  await AsyncStorage.setItem(KEYS.SESSOES, JSON.stringify([...sessoes, nova]))
+  return nova
+}
+
+/** Fecha a sessão ativa e abre uma nova. Retorna a nova sessão. */
+export async function novaSessao(nome?: string): Promise<Sessao> {
+  const sessoes = await getSessoes()
+  const agora = new Date().toISOString()
+  const fechadas = sessoes.map(s => s.dataFim ? s : { ...s, dataFim: agora })
+  const nova: Sessao = {
+    id: Date.now().toString(),
+    nome: nome ?? `Ranking ${new Date().toLocaleDateString('pt-BR')}`,
+    dataInicio: agora,
+  }
+  await AsyncStorage.setItem(KEYS.SESSOES, JSON.stringify([...fechadas, nova]))
+  return nova
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // PARTIDAS
 // ─────────────────────────────────────────────────────────────────────────────
 export async function getPartidas(): Promise<Partida[]> {
@@ -69,11 +106,15 @@ export async function getPartidasComCadastro(): Promise<(Partida & { nome: strin
   return partidas.map(p => ({ ...p, nome: map[p.cadastroId] ?? '???' }))
 }
 
-// Top N scores únicos por cadastro (melhor partida de cada jogador)
-export async function getRanking(top = 5): Promise<(Partida & { nome: string })[]> {
+// Top N scores únicos por cadastro dentro de uma sessão específica
+export async function getRankingDaSessao(
+  sessaoId: string,
+  top = 5
+): Promise<(Partida & { nome: string })[]> {
   const todas = await getPartidasComCadastro()
+  const daSessao = todas.filter(p => p.sessaoId === sessaoId)
   const melhor: Record<string, Partida & { nome: string }> = {}
-  for (const p of todas) {
+  for (const p of daSessao) {
     if (!melhor[p.cadastroId] || p.pontuacao > melhor[p.cadastroId].pontuacao) {
       melhor[p.cadastroId] = p
     }
@@ -81,6 +122,12 @@ export async function getRanking(top = 5): Promise<(Partida & { nome: string })[
   return Object.values(melhor)
     .sort((a, b) => b.pontuacao - a.pontuacao)
     .slice(0, top)
+}
+
+// Ranking da sessão ativa
+export async function getRanking(top = 5): Promise<(Partida & { nome: string })[]> {
+  const sessao = await getSessaoAtiva()
+  return getRankingDaSessao(sessao.id, top)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -151,13 +198,17 @@ export async function exportCSV(): Promise<string> {
   const resMap: Record<string, Resgate> = {}
   for (const r of resgates) resMap[r.partidaId] = r   // última por partida
 
-  const header = 'Nome,Telefone,Pontuação,Pares,Tempo(s),Data,Prêmio,Status Resgate'
+  const sessoes = await getSessoes()
+  const sessaoMap = Object.fromEntries(sessoes.map(s => [s.id, s.nome]))
+
+  const header = 'Sessão,Nome,Telefone,Pontuação,Pares,Tempo(s),Data,Prêmio,Status Resgate'
   const rows = partidas
     .sort((a, b) => b.pontuacao - a.pontuacao)
     .map(p => {
       const c = cadMap[p.cadastroId]
       const r = resMap[p.id]
       return [
+        `"${sessaoMap[p.sessaoId] ?? p.sessaoId}"`,
         `"${c?.nome ?? ''}"`,
         `"${c?.telefone ?? ''}"`,
         p.pontuacao,

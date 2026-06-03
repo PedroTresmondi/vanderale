@@ -14,10 +14,19 @@ export type Cadastro = {
   dataCadastro: string
 }
 
+// ─── Sessao: agrupa partidas de um período (ex: um dia do evento) ────────────
+export type Sessao = {
+  id: string
+  nome: string        // ex: "Ranking 08/06"
+  dataInicio: string
+  dataFim?: string    // undefined = sessão ativa
+}
+
 // ─── Partida: resultado de uma sessão de jogo ─────────────────────────────────
 export type Partida = {
   id: string
   cadastroId: string
+  sessaoId: string    // qual ranking pertence
   pontuacao: number
   tempo: number       // segundos gastos
   pares: number       // pares acertados (0–6)

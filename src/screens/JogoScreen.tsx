@@ -4,7 +4,7 @@ import { C } from '../theme'
 import { hp, fp } from '../scale'
 import MemoryCard, { CardData } from '../components/MemoryCard'
 import { Cadastro, Partida, Configuracao } from '../types'
-import { getConfig, savePartida } from '../db/storage'
+import { getConfig, savePartida, getSessaoAtiva } from '../db/storage'
 
 const PAIR_DATA = [
   { pairId: 1, label: 'SEGUNDA', emoji: '🌙' },
@@ -96,15 +96,18 @@ export default function JogoScreen({ cadastro, onFinish }: Props) {
     if (finishedRef.current) return
     finishedRef.current = true
     clearInterval(timerRef.current!)
-    const partida: Partida = {
-      id: Date.now().toString(),
-      cadastroId: cadastro.id,
-      pontuacao: finalScore,
-      pares: pairs,
-      tempo: elapsed,
-      data: new Date().toISOString(),
-    }
-    savePartida(partida).then(() => onFinish(partida))
+    getSessaoAtiva().then(sessao => {
+      const partida: Partida = {
+        id: Date.now().toString(),
+        cadastroId: cadastro.id,
+        sessaoId: sessao.id,
+        pontuacao: finalScore,
+        pares: pairs,
+        tempo: elapsed,
+        data: new Date().toISOString(),
+      }
+      savePartida(partida).then(() => onFinish(partida))
+    })
   }, [cadastro, onFinish])
 
   useEffect(() => {

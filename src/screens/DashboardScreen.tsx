@@ -9,8 +9,9 @@ import {
   getPartidasComCadastro, getCadastros, getPremios, savePremios,
   getConfig, saveConfig, exportCSV, getResgates,
   saveCadastro, savePartida, saveResgate,
+  getSessoes, getSessaoAtiva, novaSessao, getRankingDaSessao,
 } from '../db/storage'
-import { Cadastro, Partida, Premio, Configuracao, Resgate } from '../types'
+import { Cadastro, Partida, Premio, Configuracao, Resgate, Sessao } from '../types'
 
 type Tab = 'ranking' | 'premios' | 'resgates' | 'dados' | 'config'
 
@@ -69,15 +70,19 @@ export default function DashboardScreen({ onClose }: Props) {
   const [premios,  setPremios]  = useState<Premio[]>([])
   const [resgates, setResgates] = useState<Resgate[]>([])
   const [config,   setConfig]   = useState<Configuracao | null>(null)
+  const [sessoes,  setSessoes]  = useState<Sessao[]>([])
+  const [sessaoVista, setSessaoVista] = useState<string | null>(null)   // null = ativa
+  const [rankHistorico, setRankHistorico] = useState<(Partida & { nome: string })[]>([])
 
   const load = useCallback(async () => {
-    const [pts, pr, rsg, cfg] = await Promise.all([
-      getPartidasComCadastro(), getPremios(), getResgates(), getConfig(),
+    const [pts, pr, rsg, cfg, sess] = await Promise.all([
+      getPartidasComCadastro(), getPremios(), getResgates(), getConfig(), getSessoes(),
     ])
     setPartidas(pts.sort((a, b) => b.pontuacao - a.pontuacao))
     setPremios(pr)
     setResgates(rsg)
     setConfig(cfg)
+    setSessoes(sess.slice().reverse())  // mais recente primeiro
   }, [])
 
   useEffect(() => { if (unlocked) load() }, [unlocked])
@@ -144,6 +149,29 @@ export default function DashboardScreen({ onClose }: Props) {
     input.click()
   }
 
+  const handleNovoRanking = () => {
+    const doReset = async () => {
+      await novaSessao()
+      await load()
+      setSessaoVista(null)
+      notify('Novo ranking iniciado!')
+    }
+    if (Platform.OS === 'web') {
+      if ((window as any).confirm('Iniciar novo ranking? O ranking atual será arquivado.')) doReset()
+    } else {
+      Alert.alert('Novo Ranking', 'O ranking atual será arquivado e um novo será iniciado.', [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Confirmar', onPress: doReset },
+      ])
+    }
+  }
+
+  const handleVerSessao = async (sessaoId: string) => {
+    const rank = await getRankingDaSessao(sessaoId, 9999)
+    setRankHistorico(rank)
+    setSessaoVista(sessaoId)
+  }
+
   const handleExportCadastros = async () => downloadJSON('cadastros.json', await getCadastros())
   const handleExportPartidas  = async () => downloadJSON('partidas.json',  await getPartidasComCadastro())
   const handleExportResgates  = async () => downloadJSON('resgates.json',  await getResgates())
@@ -193,27 +221,99 @@ export default function DashboardScreen({ onClose }: Props) {
       <ScrollView style={styles.content} contentContainerStyle={{ paddingBottom: 32 }}>
         {tab === 'ranking' && (
           <>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>PARTIDAS ({partidas.length})</Text>
-              <TouchableOpacity onPress={handleExport}>
-                <Text style={styles.exportBtn}>↓ CSV</Text>
-              </TouchableOpacity>
-            </View>
-            {partidas.length === 0 && (
-              <Text style={styles.emptyText}>Nenhum jogo registrado ainda.</Text>
-            )}
-            {partidas.slice(0, 50).map((p, i) => (
-              <View key={p.id} style={styles.rankRow}>
-                <Text style={[styles.rankPos, i < 3 && { color: C.neonGreen }]}>
-                  {i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i+1}.`}
-                </Text>
-                <View style={styles.rankInfo}>
-                  <Text style={styles.rankName}>{p.nome}</Text>
-                  <Text style={styles.rankSub}>{p.pares}/6 pares · {p.tempo}s · {new Date(p.data).toLocaleDateString('pt-BR')}</Text>
+            {/* ── Sessão sendo exibida ── */}
+            {sessaoVista ? (
+              <>
+                <View style={styles.sectionHeader}>
+                  <TouchableOpacity onPress={() => setSessaoVista(null)}>
+                    <Text style={styles.exportBtn}>← VOLTAR</Text>
+                  </TouchableOpacity>
+                  <Text style={styles.sessaoNome}>
+                    {sessoes.find(s => s.id === sessaoVista)?.nome}
+                  </Text>
                 </View>
-                <Text style={styles.rankScore}>{p.pontuacao}</Text>
-              </View>
-            ))}
+                {rankHistorico.length === 0
+                  ? <Text style={styles.emptyText}>Sem partidas nesta sessão.</Text>
+                  : rankHistorico.map((p, i) => (
+                    <View key={p.id} style={styles.rankRow}>
+                      <Text style={[styles.rankPos, i < 3 && { color: C.neonGreen }]}>
+                        {i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i+1}.`}
+                      </Text>
+                      <View style={styles.rankInfo}>
+                        <Text style={styles.rankName}>{p.nome}</Text>
+                        <Text style={styles.rankSub}>{p.pares}/6 pares · {p.tempo}s</Text>
+                      </View>
+                      <Text style={styles.rankScore}>{p.pontuacao}</Text>
+                    </View>
+                  ))
+                }
+              </>
+            ) : (
+              <>
+                {/* ── Ranking ativo ── */}
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionTitle}>
+                    RANKING ATUAL ({partidas.filter(p => {
+                      const ativa = sessoes.find(s => !s.dataFim)
+                      return ativa ? p.sessaoId === ativa.id : true
+                    }).length} partidas)
+                  </Text>
+                  <View style={{ flexDirection: 'row', gap: 12 }}>
+                    <TouchableOpacity onPress={handleExport}>
+                      <Text style={styles.exportBtn}>↓ CSV</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={handleNovoRanking}>
+                      <Text style={[styles.exportBtn, { color: C.warning }]}>⟳ NOVO</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+                {partidas.filter(p => {
+                  const ativa = sessoes.find(s => !s.dataFim)
+                  return ativa ? p.sessaoId === ativa.id : true
+                }).length === 0
+                  ? <Text style={styles.emptyText}>Nenhum jogo registrado ainda.</Text>
+                  : partidas.filter(p => {
+                      const ativa = sessoes.find(s => !s.dataFim)
+                      return ativa ? p.sessaoId === ativa.id : true
+                    }).slice(0, 50).map((p, i) => (
+                    <View key={p.id} style={styles.rankRow}>
+                      <Text style={[styles.rankPos, i < 3 && { color: C.neonGreen }]}>
+                        {i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i+1}.`}
+                      </Text>
+                      <View style={styles.rankInfo}>
+                        <Text style={styles.rankName}>{p.nome}</Text>
+                        <Text style={styles.rankSub}>{p.pares}/6 pares · {p.tempo}s · {new Date(p.data).toLocaleDateString('pt-BR')}</Text>
+                      </View>
+                      <Text style={styles.rankScore}>{p.pontuacao}</Text>
+                    </View>
+                  ))
+                }
+
+                {/* ── Rankings históricos ── */}
+                {sessoes.filter(s => s.dataFim).length > 0 && (
+                  <>
+                    <View style={[styles.cfgDivider, { marginTop: 24 }]} />
+                    <Text style={styles.sectionTitle}>RANKINGS ANTERIORES</Text>
+                    {sessoes.filter(s => s.dataFim).map(s => (
+                      <TouchableOpacity
+                        key={s.id}
+                        style={styles.sessaoRow}
+                        onPress={() => handleVerSessao(s.id)}
+                      >
+                        <View style={styles.rankInfo}>
+                          <Text style={styles.rankName}>{s.nome}</Text>
+                          <Text style={styles.rankSub}>
+                            {new Date(s.dataInicio).toLocaleString('pt-BR')} →{' '}
+                            {new Date(s.dataFim!).toLocaleString('pt-BR')}
+                          </Text>
+                        </View>
+                        <Text style={styles.exportBtn}>ver →</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </>
+                )}
+              </>
+            )}
           </>
         )}
 
@@ -591,6 +691,9 @@ const styles = StyleSheet.create({
   statusBadge: { borderWidth: 1, borderColor: C.warning, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 2 },
   statusDone:  { borderColor: C.neonGreen },
   statusText:  { color: C.warning, fontFamily: 'monospace', fontSize: 9, letterSpacing: 1 },
+
+  sessaoRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.darkGray },
+  sessaoNome: { color: C.neonGreen, fontFamily: 'monospace', fontWeight: '900', fontSize: 12, letterSpacing: 2, flex: 1, textAlign: 'right' },
 
   dadosNote: { color: C.textDim, fontFamily: 'monospace', fontSize: 11, marginBottom: 14, lineHeight: 17 },
   dadosBtn: {
