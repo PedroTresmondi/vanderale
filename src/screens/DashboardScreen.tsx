@@ -5,10 +5,14 @@ import {
 } from 'react-native'
 import { C } from '../theme'
 import VirtualKeyboard from '../components/VirtualKeyboard'
-import { getPartidasComCadastro, getPremios, savePremios, getConfig, saveConfig, exportCSV, getResgates } from '../db/storage'
-import { Premio, Configuracao, Resgate } from '../types'
+import {
+  getPartidasComCadastro, getCadastros, getPremios, savePremios,
+  getConfig, saveConfig, exportCSV, getResgates,
+  saveCadastro, savePartida, saveResgate,
+} from '../db/storage'
+import { Cadastro, Partida, Premio, Configuracao, Resgate } from '../types'
 
-type Tab = 'ranking' | 'premios' | 'resgates' | 'config'
+type Tab = 'ranking' | 'premios' | 'resgates' | 'dados' | 'config'
 
 type Props = {
   onClose: () => void
@@ -108,6 +112,61 @@ export default function DashboardScreen({ onClose }: Props) {
     }
   }
 
+  // ── Export / Import JSON por entidade ─────────────────────────────────────
+  const downloadJSON = (filename: string, data: unknown) => {
+    if (Platform.OS !== 'web') { notify('Export JSON só disponível no web.'); return }
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const importJSON = (onLoad: (data: unknown) => void) => {
+    if (Platform.OS !== 'web') { notify('Import JSON só disponível no web.'); return }
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = '.json'
+    input.onchange = (e: Event) => {
+      const file = (e.target as HTMLInputElement).files?.[0]
+      if (!file) return
+      const reader = new FileReader()
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target?.result as string)
+          onLoad(parsed)
+        } catch { notify('JSON inválido.') }
+      }
+      reader.readAsText(file)
+    }
+    input.click()
+  }
+
+  const handleExportCadastros = async () => downloadJSON('cadastros.json', await getCadastros())
+  const handleExportPartidas  = async () => downloadJSON('partidas.json',  await getPartidasComCadastro())
+  const handleExportResgates  = async () => downloadJSON('resgates.json',  await getResgates())
+  const handleExportPremios   = async () => downloadJSON('premios.json',   await getPremios())
+  const handleExportConfig    = async () => downloadJSON('config.json',    await getConfig())
+
+  const handleImportCadastros = () => importJSON(async data => {
+    for (const c of data as Cadastro[]) await saveCadastro(c)
+    await load(); notify(`${(data as Cadastro[]).length} cadastros importados.`)
+  })
+  const handleImportPartidas = () => importJSON(async data => {
+    for (const p of data as Partida[]) await savePartida(p)
+    await load(); notify(`${(data as Partida[]).length} partidas importadas.`)
+  })
+  const handleImportResgates = () => importJSON(async data => {
+    for (const r of data as Resgate[]) await saveResgate(r)
+    await load(); notify(`${(data as Resgate[]).length} resgates importados.`)
+  })
+  const handleImportPremios = () => importJSON(async data => {
+    await savePremios(data as Premio[])
+    await load(); notify('Prêmios importados.')
+  })
+
   if (!unlocked) {
     return <PinScreen onUnlock={() => setUnlocked(true)} onCancel={onClose} />
   }
@@ -122,10 +181,10 @@ export default function DashboardScreen({ onClose }: Props) {
       </View>
 
       <View style={styles.tabs}>
-        {(['ranking','premios','resgates','config'] as Tab[]).map(t => (
+        {(['ranking','premios','resgates','dados','config'] as Tab[]).map(t => (
           <TouchableOpacity key={t} style={[styles.tab, tab === t && styles.tabActive]} onPress={() => setTab(t)}>
             <Text style={[styles.tabText, tab === t && styles.tabTextActive]}>
-              {t === 'ranking' ? 'RANKING' : t === 'premios' ? 'PRÊMIOS' : t === 'resgates' ? 'RESGATES' : 'CONFIG'}
+              {t === 'ranking' ? 'RANKING' : t === 'premios' ? 'PRÊMIOS' : t === 'resgates' ? 'RESGATES' : t === 'dados' ? 'DADOS' : 'CONFIG'}
             </Text>
           </TouchableOpacity>
         ))}
@@ -291,6 +350,47 @@ export default function DashboardScreen({ onClose }: Props) {
 
             <TouchableOpacity style={styles.saveBtn} onPress={handleSavePremios}>
               <Text style={styles.saveBtnText}>SALVAR PRÊMIOS</Text>
+            </TouchableOpacity>
+          </>
+        )}
+
+        {tab === 'dados' && (
+          <>
+            <Text style={styles.sectionTitle}>EXPORTAR JSON</Text>
+            <Text style={styles.dadosNote}>Baixa o arquivo para visualizar ou editar fora do app.</Text>
+
+            {[
+              { label: '📋  cadastros.json',  onPress: handleExportCadastros },
+              { label: '🎮  partidas.json',   onPress: handleExportPartidas  },
+              { label: '🎁  resgates.json',   onPress: handleExportResgates  },
+              { label: '🏆  premios.json',    onPress: handleExportPremios   },
+              { label: '⚙️   config.json',    onPress: handleExportConfig    },
+            ].map(item => (
+              <TouchableOpacity key={item.label} style={styles.dadosBtn} onPress={item.onPress}>
+                <Text style={styles.dadosBtnText}>{item.label}</Text>
+                <Text style={styles.dadosBtnIcon}>↓</Text>
+              </TouchableOpacity>
+            ))}
+
+            <View style={styles.cfgDivider} />
+            <Text style={styles.sectionTitle}>IMPORTAR JSON</Text>
+            <Text style={styles.dadosNote}>Seleciona um arquivo .json para restaurar os dados. Os registros existentes são mantidos.</Text>
+
+            {[
+              { label: '📋  cadastros.json',  onPress: handleImportCadastros },
+              { label: '🎮  partidas.json',   onPress: handleImportPartidas  },
+              { label: '🎁  resgates.json',   onPress: handleImportResgates  },
+              { label: '🏆  premios.json',    onPress: handleImportPremios   },
+            ].map(item => (
+              <TouchableOpacity key={item.label} style={[styles.dadosBtn, styles.dadosBtnImport]} onPress={item.onPress}>
+                <Text style={styles.dadosBtnText}>{item.label}</Text>
+                <Text style={styles.dadosBtnIcon}>↑</Text>
+              </TouchableOpacity>
+            ))}
+
+            <View style={styles.cfgDivider} />
+            <TouchableOpacity style={styles.saveBtn} onPress={handleExport}>
+              <Text style={styles.saveBtnText}>↓ EXPORTAR TUDO EM CSV</Text>
             </TouchableOpacity>
           </>
         )}
@@ -491,4 +591,15 @@ const styles = StyleSheet.create({
   statusBadge: { borderWidth: 1, borderColor: C.warning, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 2 },
   statusDone:  { borderColor: C.neonGreen },
   statusText:  { color: C.warning, fontFamily: 'monospace', fontSize: 9, letterSpacing: 1 },
+
+  dadosNote: { color: C.textDim, fontFamily: 'monospace', fontSize: 11, marginBottom: 14, lineHeight: 17 },
+  dadosBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    borderWidth: 1, borderColor: C.neonGreen,
+    paddingVertical: 14, paddingHorizontal: 16,
+    marginBottom: 8,
+  },
+  dadosBtnImport: { borderColor: C.mediumGray },
+  dadosBtnText: { color: C.agedWhite, fontFamily: 'monospace', fontSize: 13 },
+  dadosBtnIcon: { color: C.neonGreen, fontFamily: 'monospace', fontWeight: '900', fontSize: 18 },
 })
