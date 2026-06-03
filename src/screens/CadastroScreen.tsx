@@ -6,9 +6,9 @@ import VirtualKeyboard from '../components/VirtualKeyboard'
 import { savePlayer } from '../db/storage'
 import { Player } from '../types'
 
-type Props = { telefone: string; email: string; onComplete: (p: Player) => void; onBack: () => void }
+type Props = { telefone: string; onComplete: (p: Player) => void; onBack: () => void }
 
-export default function CadastroScreen({ telefone, email, onComplete, onBack }: Props) {
+export default function CadastroScreen({ telefone, onComplete, onBack }: Props) {
   const [nome, setNome] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -19,7 +19,7 @@ export default function CadastroScreen({ telefone, email, onComplete, onBack }: 
     try {
       const player: Player = {
         id: Date.now().toString(), nome: nome.trim().toUpperCase(),
-        telefone, email, pontuacao: 0, tempo: 0, pares: 0, data: new Date().toISOString(),
+        telefone, pontuacao: 0, tempo: 0, pares: 0, data: new Date().toISOString(),
       }
       await savePlayer(player)
       onComplete(player)
@@ -37,7 +37,7 @@ export default function CadastroScreen({ telefone, email, onComplete, onBack }: 
       <View style={s.top}>
         <Text style={s.title}>CADASTRO</Text>
         <Text style={s.sub}>Como devemos te chamar?</Text>
-        <Text style={s.phone}>{telefone}  •  {email}</Text>
+        <Text style={s.phone}>{telefone}</Text>
         <Text style={s.label}>NOME COMPLETO</Text>
         <View style={s.inputBox}>
           <Text style={[s.input, nome.length === 0 && s.placeholder]} numberOfLines={1}>

@@ -73,9 +73,9 @@ export async function decrementEstoque(premioId: string): Promise<Premio | null>
 
 export async function exportCSV(): Promise<string> {
   const players = await getPlayers()
-  const header = 'Nome,Telefone,Email,Pontuação,Pares,Tempo(s),Data'
+  const header = 'Nome,Telefone,Pontuação,Pares,Tempo(s),Data'
   const rows = players.map(p =>
-    `"${p.nome}","${p.telefone}","${p.email ?? ''}",${p.pontuacao},${p.pares},${p.tempo},"${new Date(p.data).toLocaleString('pt-BR')}"`
+    `"${p.nome}","${p.telefone}",${p.pontuacao},${p.pares},${p.tempo},"${new Date(p.data).toLocaleString('pt-BR')}"`
   )
   return [header, ...rows].join('\n')
 }

@@ -8,47 +8,23 @@ import { Player } from '../types'
 
 type Props = {
   onExistingPlayer: (player: Player) => void
-  onNewPlayer: (telefone: string, email: string) => void
+  onNewPlayer: (telefone: string) => void
   onBack: () => void
 }
 
-// ─── Entrada de telefone + email ──────────────────────────────────────────────
-function PhoneEntry({
-  onConfirm,
-  onBack,
-}: {
-  onConfirm: (tel: string, email: string) => void
-  onBack: () => void
-}) {
+// ─── Entrada de telefone ─────────────────────────────────────────────────────
+function PhoneEntry({ onConfirm, onBack }: { onConfirm: (t: string) => void; onBack: () => void }) {
   const [tel, setTel] = useState('')
-  const [email, setEmail] = useState('')
-  const [activeField, setActiveField] = useState<'phone' | 'email'>('phone')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const isEmailValid = (e: string) => e.includes('@') && e.includes('.')
-  const canConfirm = tel.length >= 8 && isEmailValid(email)
-
   const go = async () => {
-    if (tel.length < 8) { setError('Mínimo 8 dígitos no telefone'); return }
-    if (!isEmailValid(email)) { setError('E-mail inválido'); return }
+    if (tel.length < 8) { setError('Mínimo 8 dígitos'); return }
     setError(''); setLoading(true)
-    try { await onConfirm(tel, email) } finally { setLoading(false) }
+    try { await onConfirm(tel) } finally { setLoading(false) }
   }
 
-  const handleKeyboard = (val: string) => {
-    if (activeField === 'phone') setTel(val)
-    else setEmail(val.toLowerCase())
-  }
-
-  const currentValue = activeField === 'phone' ? tel : email
-  const maxLength    = activeField === 'phone' ? 11 : 60
-  const kbMode       = activeField === 'phone' ? 'numeric' : 'alpha'
-
-  const displayTel = tel
-    .replace(/^(\d{2})(\d)/, '($1) $2')
-    .replace(/(\d{5})(\d)/, '$1-$2')
-    .slice(0, 15)
+  const display = tel.replace(/^(\d{2})(\d)/, '($1) $2').replace(/(\d{5})(\d)/, '$1-$2').slice(0, 15)
 
   return (
     <View style={s.root}>
@@ -57,56 +33,26 @@ function PhoneEntry({
         <Text style={s.back}>← VOLTAR</Text>
       </TouchableOpacity>
 
-      {/* título + campos */}
+      {/* conteúdo centralizado no espaço disponível */}
       <View style={s.phoneTop}>
-        <Text style={s.phoneTitle}>IDENTIFICAÇÃO</Text>
-        <Text style={s.phoneSub}>Toque no campo e preencha com o teclado</Text>
-
-        {/* campo telefone */}
-        <TouchableOpacity
-          style={[s.fieldWrap, activeField === 'phone' && s.fieldWrapActive]}
-          onPress={() => setActiveField('phone')}
-          activeOpacity={0.8}
-        >
-          <Text style={s.fieldLabel}>TELEFONE</Text>
-          <Text style={[s.fieldValue, tel.length === 0 && s.placeholder]}>
-            {tel.length > 0 ? displayTel : '(00) 00000-0000'}
+        <Text style={s.phoneTitle}>SEU TELEFONE</Text>
+        <Text style={s.phoneSub}>Digite para identificar seu cadastro</Text>
+        <View style={s.phoneInputBox}>
+          <Text style={[s.phoneInput, tel.length === 0 && s.placeholder]}>
+            {tel.length > 0 ? display : '(00) 00000-0000'}
           </Text>
-          {activeField === 'phone' && <View style={s.cursor} />}
-        </TouchableOpacity>
-
-        {/* campo email */}
-        <TouchableOpacity
-          style={[s.fieldWrap, activeField === 'email' && s.fieldWrapActive]}
-          onPress={() => setActiveField('email')}
-          activeOpacity={0.8}
-        >
-          <Text style={s.fieldLabel}>E-MAIL</Text>
-          <Text style={[s.fieldValue, email.length === 0 && s.placeholder]}>
-            {email.length > 0 ? email : 'seu@email.com'}
-          </Text>
-          {activeField === 'email' && <View style={s.cursor} />}
-        </TouchableOpacity>
-
+        </View>
         {error ? <Text style={s.error}>{error}</Text> : null}
       </View>
 
       {/* teclado + botão juntos na base */}
       <View>
-        <VirtualKeyboard
-          value={currentValue}
-          onChange={handleKeyboard}
-          maxLength={maxLength}
-          mode={kbMode}
-        />
+        <VirtualKeyboard value={tel} onChange={setTel} maxLength={11} mode="numeric" />
         <TouchableOpacity
-          style={[s.confirmBtn, (!canConfirm || loading) && s.btnDis]}
-          onPress={go}
-          disabled={!canConfirm || loading}
+          style={[s.confirmBtn, (loading || tel.length < 8) && s.btnDis]}
+          onPress={go} disabled={loading || tel.length < 8}
         >
-          {loading
-            ? <ActivityIndicator color={C.black} />
-            : <Text style={s.confirmTxt}>ENTRAR →</Text>}
+          {loading ? <ActivityIndicator color={C.black} /> : <Text style={s.confirmTxt}>ENTRAR →</Text>}
         </TouchableOpacity>
       </View>
     </View>
@@ -117,13 +63,13 @@ function PhoneEntry({
 export default function LoginScreen({ onExistingPlayer, onNewPlayer, onBack }: Props) {
   const [mode, setMode] = useState<'welcome' | 'phone'>('welcome')
 
-  const handleConfirm = async (tel: string, email: string) => {
+  const handlePhone = async (tel: string) => {
     const players = await getPlayers()
     const ex = players.find(p => p.telefone === tel)
-    ex ? onExistingPlayer(ex) : onNewPlayer(tel, email)
+    ex ? onExistingPlayer(ex) : onNewPlayer(tel)
   }
 
-  if (mode === 'phone') return <PhoneEntry onConfirm={handleConfirm} onBack={() => setMode('welcome')} />
+  if (mode === 'phone') return <PhoneEntry onConfirm={handlePhone} onBack={() => setMode('welcome')} />
 
   return (
     <View style={s.root}>
@@ -209,48 +155,15 @@ const s = StyleSheet.create({
   wFooter: { flex: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: wp(2), borderTopWidth: 1, borderTopColor: C.neonGreen, backgroundColor: 'rgba(57,255,20,0.06)' },
   footerTitle: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(2.5), color: C.agedWhite, letterSpacing: 3 },
 
-  /* phone + email entry */
+  /* phone entry */
   phoneTop: { flex: 1, justifyContent: 'center', paddingHorizontal: wp(8), paddingBottom: hp(1) },
-  phoneTitle: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(4.5), color: C.neonGreen, letterSpacing: 5, textAlign: 'center', marginBottom: hp(0.5) },
-  phoneSub: { fontFamily: 'monospace', fontSize: fp(2), color: C.textDim, textAlign: 'center', marginBottom: hp(2.5) },
-
-  fieldWrap: {
-    borderWidth: 2,
-    borderColor: C.mediumGray,
-    paddingVertical: hp(1.5),
-    paddingHorizontal: wp(4),
-    marginBottom: hp(1.5),
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.03)',
-  },
-  fieldWrapActive: {
-    borderColor: C.neonGreen,
-    backgroundColor: 'rgba(52,235,18,0.06)',
-  },
-  fieldLabel: {
-    fontFamily: 'monospace',
-    fontSize: fp(1.8),
-    color: C.textDim,
-    letterSpacing: 2,
-    width: wp(22),
-  },
-  fieldValue: {
-    flex: 1,
-    fontFamily: 'monospace',
-    fontSize: fp(3),
-    color: C.agedWhite,
-    letterSpacing: 1,
-    fontWeight: '700',
-  },
-  placeholder: { color: C.textDim, fontWeight: '400', fontSize: fp(2.5) },
-  cursor: {
-    width: 2,
-    height: fp(4),
-    backgroundColor: C.neonGreen,
-    marginLeft: wp(1),
-  },
+  phoneTitle: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(5), color: C.neonGreen, letterSpacing: 5, textAlign: 'center', marginTop: hp(2) },
+  phoneSub: { fontFamily: 'monospace', fontSize: fp(2.2), color: C.agedWhite, textAlign: 'center', marginTop: hp(0.5) },
+  phoneInputBox: { borderBottomWidth: 2, borderBottomColor: C.neonGreen, paddingVertical: hp(1.2), marginTop: hp(2) },
+  phoneInput: { fontFamily: 'monospace', fontSize: fp(5.5), color: C.agedWhite, letterSpacing: 4, textAlign: 'center' },
+  placeholder: { color: C.textDim, fontSize: fp(3.5) },
   error: { color: C.danger, fontFamily: 'monospace', fontSize: fp(2), textAlign: 'center', marginTop: hp(0.5) },
+  kbWrap: {},
   confirmBtn: { backgroundColor: C.neonGreen, margin: wp(6), padding: hp(2), alignItems: 'center' },
   btnDis: { opacity: 0.35 },
   confirmTxt: { color: C.black, fontFamily: 'monospace', fontWeight: '900', fontSize: fp(3), letterSpacing: 4 },
