@@ -107,49 +107,48 @@ export default function IdleScreen({ onStart, onAdmin }: Props) {
 }
 
 const s = StyleSheet.create({
-  /* root: space-between distribui logo/ranking/footer uniformemente */
+  /* root: flex proporcional — sem space-between para evitar buracos em resoluções altas */
   root: {
     flex: 1,
     backgroundColor: '#0d1408',
-    justifyContent: 'space-between',
     paddingVertical: hp(1.5),
   },
 
-  /* topo */
-  top: { alignItems: 'center', paddingHorizontal: wp(6) },
+  /* topo — flex 44 */
+  top: { flex: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: wp(6) },
   logoWrapper: { borderWidth: 3, borderColor: C.agedWhite, backgroundColor: C.agedWhite, padding: 4, marginBottom: hp(1) },
   logoBox: { borderWidth: 3, borderColor: '#111', backgroundColor: C.agedWhite, paddingHorizontal: wp(4), paddingVertical: hp(0.3), alignItems: 'center' },
   logoLine: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(6.5), color: '#111', letterSpacing: 4, lineHeight: fp(7.5) },
-  titleTop:  { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(7), color: C.neonGreen, letterSpacing: 6, textShadowColor: C.neonGreen, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 10 },
-  titleMain: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(11), color: C.neonGreen, letterSpacing: 4, textShadowColor: C.neonGreen, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 14, marginBottom: hp(0.5) },
-  titleSub:  { fontFamily: 'monospace', fontSize: fp(2), color: C.agedWhite, letterSpacing: 0.5, marginBottom: hp(1.5), textAlign: 'center' },
+  titleTop:  { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(7), color: C.neonGreen, letterSpacing: 4, textShadowColor: C.neonGreen, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 10 },
+  titleMain: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(11), color: C.neonGreen, letterSpacing: 3, textShadowColor: C.neonGreen, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 14, marginBottom: hp(0.5) },
+  titleSub:  { fontFamily: 'monospace', fontSize: fp(2.2), color: C.agedWhite, letterSpacing: 0.5, marginBottom: hp(1.5), textAlign: 'center' },
   ctaWrap:   { width: '100%' },
-  ctaBtn:    { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.neonGreen, paddingVertical: hp(1.2), paddingHorizontal: wp(2), gap: wp(1) },
+  ctaBtn:    { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.neonGreen, paddingVertical: hp(1.5), paddingHorizontal: wp(2), gap: wp(1) },
   ctaBolt:   { color: C.neonGreen, fontSize: fp(3) },
-  ctaText:   { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(2), color: C.agedWhite, letterSpacing: 0.5, flex: 1, textAlign: 'center' },
+  ctaText:   { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(2.2), color: C.agedWhite, letterSpacing: 0.5, flex: 1, textAlign: 'center' },
 
-  /* ranking */
-  mid: { paddingHorizontal: wp(6) },
-  rankHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: wp(2), marginBottom: hp(0.8) },
+  /* ranking — flex 42 */
+  mid: { flex: 42, paddingHorizontal: wp(6), justifyContent: 'center' },
+  rankHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: wp(2), marginBottom: hp(1) },
   rankLine:  { flex: 1, height: 1, backgroundColor: C.agedWhite, opacity: 0.25 },
   rankBolt:  { color: C.neonGreen, fontSize: fp(2.5) },
-  rankTitle: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(2.8), color: C.agedWhite, letterSpacing: 3 },
+  rankTitle: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(2.8), color: C.agedWhite, letterSpacing: 2 },
   emptyRank: { color: C.textDim, fontFamily: 'monospace', fontSize: fp(2.5), textAlign: 'center', paddingVertical: hp(2) },
-  rankRow:   { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.neonGreen, paddingVertical: hp(0.9), paddingHorizontal: wp(3), marginBottom: hp(0.7), backgroundColor: 'rgba(0,0,0,0.4)' },
-  rankBadge: { width: fp(4.5), height: fp(4.5), borderWidth: 1, borderColor: C.agedWhite, alignItems: 'center', justifyContent: 'center', marginRight: wp(3) },
+  rankRow:   { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.neonGreen, paddingVertical: hp(1.1), paddingHorizontal: wp(3), marginBottom: hp(0.8), backgroundColor: 'rgba(0,0,0,0.4)' },
+  rankBadge: { width: fp(5), height: fp(5), borderWidth: 1, borderColor: C.agedWhite, alignItems: 'center', justifyContent: 'center', marginRight: wp(3) },
   rankBadgeFirst: { backgroundColor: C.neonGreen, borderColor: C.neonGreen },
-  rankBadgeText: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(2.5), color: C.agedWhite },
+  rankBadgeText: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(2.8), color: C.agedWhite },
   rankBadgeTextFirst: { color: C.black },
-  rankName:  { flex: 1, fontFamily: 'monospace', fontWeight: '700', fontSize: fp(2.8), color: C.agedWhite, letterSpacing: 1 },
-  rankScore: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(3), color: C.agedWhite },
+  rankName:  { flex: 1, fontFamily: 'monospace', fontWeight: '700', fontSize: fp(3), color: C.agedWhite, letterSpacing: 1 },
+  rankScore: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(3.2), color: C.agedWhite },
   rankScoreFirst: { color: C.neonGreen },
 
-  /* rodapé */
-  footer: { alignItems: 'center', borderTopWidth: 1, borderTopColor: 'rgba(57,255,20,0.2)', paddingTop: hp(1.5), paddingHorizontal: wp(4) },
+  /* rodapé — flex 14 */
+  footer: { flex: 14, alignItems: 'center', justifyContent: 'center', borderTopWidth: 1, borderTopColor: 'rgba(57,255,20,0.2)', paddingHorizontal: wp(4) },
   footerRow:  { flexDirection: 'row', alignItems: 'center', gap: wp(1.5) },
-  footerBolt: { color: C.neonGreen, fontSize: fp(3.5) },
-  footerTitle:{ fontFamily: 'monospace', fontWeight: '900', fontSize: fp(3.5), color: C.agedWhite, letterSpacing: 1, flexShrink: 1, textAlign: 'center' },
-  footerSub:  { fontFamily: 'monospace', fontSize: fp(1.9), color: C.textDim, letterSpacing: 0.5, marginTop: hp(0.5), textAlign: 'center' },
+  footerBolt: { color: C.neonGreen, fontSize: fp(4) },
+  footerTitle:{ fontFamily: 'monospace', fontWeight: '900', fontSize: fp(4), color: C.agedWhite, letterSpacing: 1, flexShrink: 1, textAlign: 'center' },
+  footerSub:  { fontFamily: 'monospace', fontSize: fp(2.2), color: C.textDim, letterSpacing: 0.5, marginTop: hp(0.5), textAlign: 'center' },
   hopIcon:    { fontSize: fp(3.5), opacity: 0.6, marginTop: hp(0.5) },
 
   adminZone: { position: 'absolute', top: 0, right: 0, width: 80, height: 80 },
