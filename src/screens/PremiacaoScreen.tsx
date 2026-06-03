@@ -2,12 +2,12 @@ import React, { useEffect, useRef, useState } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet, Animated, Linking } from 'react-native'
 import { C } from '../theme'
 import { wp, hp, fp } from '../scale'
-import { Player, Premio } from '../types'
-import { getPremios, decrementEstoque, getPlayers } from '../db/storage'
+import { Cadastro, Partida, Premio } from '../types'
+import { getPremios, decrementEstoque, saveResgate, getRanking } from '../db/storage'
 
-type Props = { player: Player; onPlayAgain: () => void; onHome: () => void }
+type Props = { cadastro: Cadastro; partida: Partida; onPlayAgain: () => void; onHome: () => void }
 
-export default function PremiacaoScreen({ player, onPlayAgain, onHome }: Props) {
+export default function PremiacaoScreen({ cadastro, partida, onPlayAgain, onHome }: Props) {
   const [premio, setPremio] = useState<Premio | null>(null)
   const [semEstoque, setSemEstoque] = useState(false)
   const [ranking, setRanking] = useState(0)
@@ -19,17 +19,34 @@ export default function PremiacaoScreen({ player, onPlayAgain, onHome }: Props) 
   useEffect(() => { loadData() }, [])
 
   const loadData = async () => {
-    const all = await getPlayers()
-    const pos = all.sort((a, b) => b.pontuacao - a.pontuacao).findIndex(p => p.id === player.id)
-    setRanking(pos >= 0 ? pos + 1 : all.length)
+    // ranking: posição da partida atual entre todas as melhores pontuações
+    const top = await getRanking(9999)
+    const pos = top.findIndex(p => p.cadastroId === cadastro.id)
+    setRanking(pos >= 0 ? pos + 1 : top.length + 1)
 
     const premios = await getPremios()
     const match = premios
       .sort((a, b) => b.faixaMin - a.faixaMin)
-      .find(p => player.pontuacao >= p.faixaMin && player.pontuacao <= p.faixaMax)
+      .find(p => partida.pontuacao >= p.faixaMin && partida.pontuacao <= p.faixaMax)
+
     if (match) {
-      if (match.estoque > 0) { await decrementEstoque(match.id); setPremio(match) }
-      else setSemEstoque(true)
+      if (match.estoque > 0) {
+        await decrementEstoque(match.id)
+        setPremio(match)
+        // registra resgate
+        await saveResgate({
+          id: Date.now().toString(),
+          cadastroId: cadastro.id,
+          partidaId: partida.id,
+          premioId: match.id,
+          premioNome: match.nome,
+          pontuacao: partida.pontuacao,
+          data: new Date().toISOString(),
+          status: 'pendente',
+        })
+      } else {
+        setSemEstoque(true)
+      }
     }
     setLoading(false)
     Animated.parallel([
@@ -38,7 +55,7 @@ export default function PremiacaoScreen({ player, onPlayAgain, onHome }: Props) 
     ]).start()
   }
 
-  const msg = `🎉 Joguei o JOGO DA MEMÓRIA do Vanderale e fiz ${player.pontuacao} pontos! Estou em ${ranking}º lugar!`
+  const msg = `🎉 Joguei o JOGO DA MEMÓRIA do Vanderale e fiz ${partida.pontuacao} pontos! Estou em ${ranking}º lugar!`
 
   return (
     <View style={s.root}>
@@ -97,7 +114,7 @@ export default function PremiacaoScreen({ player, onPlayAgain, onHome }: Props) 
         <View style={s.statsRow}>
           <View style={s.statCell}>
             <Text style={s.statLbl}>SUA{'\n'}PONTUAÇÃO</Text>
-            <Text style={s.statVal}>{player.pontuacao}</Text>
+            <Text style={s.statVal}>{partida.pontuacao}</Text>
           </View>
           <View style={s.statDiv} />
           <View style={s.statCell}>
@@ -107,7 +124,7 @@ export default function PremiacaoScreen({ player, onPlayAgain, onHome }: Props) 
           <View style={s.statDiv} />
           <View style={s.statCell}>
             <Text style={s.statLbl}>PARES{'\n'}ACERTOS</Text>
-            <Text style={s.statVal}>{player.pares}/6</Text>
+            <Text style={s.statVal}>{partida.pares}/6</Text>
           </View>
         </View>
 

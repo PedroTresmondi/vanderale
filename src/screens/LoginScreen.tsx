@@ -3,12 +3,12 @@ import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'rea
 import { C } from '../theme'
 import { wp, hp, fp } from '../scale'
 import VirtualKeyboard from '../components/VirtualKeyboard'
-import { getPlayers } from '../db/storage'
-import { Player } from '../types'
+import { getCadastroByTelefone } from '../db/storage'
+import { Cadastro } from '../types'
 
 type Props = {
-  onExistingPlayer: (player: Player) => void
-  onNewPlayer: (telefone: string) => void
+  onExistingCadastro: (cadastro: Cadastro) => void
+  onNewCadastro: (telefone: string) => void
   onBack: () => void
 }
 
@@ -60,13 +60,12 @@ function PhoneEntry({ onConfirm, onBack }: { onConfirm: (t: string) => void; onB
 }
 
 // ─── Tela de boas-vindas ─────────────────────────────────────────────────────
-export default function LoginScreen({ onExistingPlayer, onNewPlayer, onBack }: Props) {
+export default function LoginScreen({ onExistingCadastro, onNewCadastro, onBack }: Props) {
   const [mode, setMode] = useState<'welcome' | 'phone'>('welcome')
 
   const handlePhone = async (tel: string) => {
-    const players = await getPlayers()
-    const ex = players.find(p => p.telefone === tel)
-    ex ? onExistingPlayer(ex) : onNewPlayer(tel)
+    const ex = await getCadastroByTelefone(tel)
+    ex ? onExistingCadastro(ex) : onNewCadastro(tel)
   }
 
   if (mode === 'phone') return <PhoneEntry onConfirm={handlePhone} onBack={() => setMode('welcome')} />

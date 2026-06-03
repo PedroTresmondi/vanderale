@@ -2,18 +2,19 @@ import { StatusBar } from 'expo-status-bar'
 import React, { useState } from 'react'
 import { View, StyleSheet } from 'react-native'
 import { C } from './src/theme'
-import { Player, Screen } from './src/types'
+import { Cadastro, Partida, Screen } from './src/types'
 
-import IdleScreen from './src/screens/IdleScreen'
-import LoginScreen from './src/screens/LoginScreen'
-import CadastroScreen from './src/screens/CadastroScreen'
-import JogoScreen from './src/screens/JogoScreen'
+import IdleScreen      from './src/screens/IdleScreen'
+import LoginScreen     from './src/screens/LoginScreen'
+import CadastroScreen  from './src/screens/CadastroScreen'
+import JogoScreen      from './src/screens/JogoScreen'
 import PremiacaoScreen from './src/screens/PremiacaoScreen'
 import DashboardScreen from './src/screens/DashboardScreen'
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>('idle')
-  const [currentPlayer, setCurrentPlayer] = useState<Player | null>(null)
+  const [screen,   setScreen]   = useState<Screen>('idle')
+  const [cadastro, setCadastro] = useState<Cadastro | null>(null)
+  const [partida,  setPartida]  = useState<Partida  | null>(null)
   const [telefone, setTelefone] = useState('')
 
   return (
@@ -29,11 +30,11 @@ export default function App() {
 
       {screen === 'login' && (
         <LoginScreen
-          onExistingPlayer={player => {
-            setCurrentPlayer(player)
+          onExistingCadastro={c => {
+            setCadastro(c)
             setScreen('jogo')
           }}
-          onNewPlayer={tel => {
+          onNewCadastro={tel => {
             setTelefone(tel)
             setScreen('cadastro')
           }}
@@ -44,30 +45,32 @@ export default function App() {
       {screen === 'cadastro' && (
         <CadastroScreen
           telefone={telefone}
-          onComplete={player => {
-            setCurrentPlayer(player)
+          onComplete={c => {
+            setCadastro(c)
             setScreen('jogo')
           }}
           onBack={() => setScreen('login')}
         />
       )}
 
-      {screen === 'jogo' && currentPlayer && (
+      {screen === 'jogo' && cadastro && (
         <JogoScreen
-          player={currentPlayer}
-          onFinish={player => {
-            setCurrentPlayer(player)
+          cadastro={cadastro}
+          onFinish={p => {
+            setPartida(p)
             setScreen('premiacao')
           }}
         />
       )}
 
-      {screen === 'premiacao' && currentPlayer && (
+      {screen === 'premiacao' && cadastro && partida && (
         <PremiacaoScreen
-          player={currentPlayer}
+          cadastro={cadastro}
+          partida={partida}
           onPlayAgain={() => setScreen('jogo')}
           onHome={() => {
-            setCurrentPlayer(null)
+            setCadastro(null)
+            setPartida(null)
             setScreen('idle')
           }}
         />
@@ -81,8 +84,5 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: C.black,
-  },
+  root: { flex: 1, backgroundColor: C.black },
 })

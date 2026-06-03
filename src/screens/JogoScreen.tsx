@@ -3,8 +3,8 @@ import { View, Text, StyleSheet, Animated, Dimensions, Platform } from 'react-na
 import { C } from '../theme'
 import { hp, fp } from '../scale'
 import MemoryCard, { CardData } from '../components/MemoryCard'
-import { Player, Configuracao } from '../types'
-import { getConfig, savePlayer } from '../db/storage'
+import { Cadastro, Partida, Configuracao } from '../types'
+import { getConfig, savePartida } from '../db/storage'
 
 const PAIR_DATA = [
   { pairId: 1, label: 'SEGUNDA', emoji: '🌙' },
@@ -30,11 +30,11 @@ function buildCards(): CardData[] {
 type Phase = 'preview' | 'playing'
 
 type Props = {
-  player: Player
-  onFinish: (player: Player) => void
+  cadastro: Cadastro
+  onFinish: (partida: Partida) => void
 }
 
-export default function JogoScreen({ player, onFinish }: Props) {
+export default function JogoScreen({ cadastro, onFinish }: Props) {
   const [cards]   = useState<CardData[]>(() => buildCards())
   const [flipped, setFlipped]   = useState<number[]>([])
   const [matched, setMatched]   = useState<number[]>([])
@@ -96,9 +96,16 @@ export default function JogoScreen({ player, onFinish }: Props) {
     if (finishedRef.current) return
     finishedRef.current = true
     clearInterval(timerRef.current!)
-    const updated: Player = { ...player, pontuacao: finalScore, pares: pairs, tempo: elapsed, data: new Date().toISOString() }
-    savePlayer(updated).then(() => onFinish(updated))
-  }, [player, onFinish])
+    const partida: Partida = {
+      id: Date.now().toString(),
+      cadastroId: cadastro.id,
+      pontuacao: finalScore,
+      pares: pairs,
+      tempo: elapsed,
+      data: new Date().toISOString(),
+    }
+    savePartida(partida).then(() => onFinish(partida))
+  }, [cadastro, onFinish])
 
   useEffect(() => {
     if (phase !== 'playing' || !config) return
@@ -473,11 +480,10 @@ const styles = StyleSheet.create({
     fontFamily: 'monospace',
     fontWeight: '900',
     fontSize: fp(5),
-    color: C.agedWhite,
+    color: C.black,
     letterSpacing: 3,
     marginTop: fp(1),
     backgroundColor: C.neonGreen,
-    color: C.black,
     paddingHorizontal: fp(3),
     paddingVertical: fp(1),
   },

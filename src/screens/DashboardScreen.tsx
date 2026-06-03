@@ -5,10 +5,10 @@ import {
 } from 'react-native'
 import { C } from '../theme'
 import VirtualKeyboard from '../components/VirtualKeyboard'
-import { getPlayers, getPremios, savePremios, getConfig, saveConfig, exportCSV } from '../db/storage'
-import { Player, Premio, Configuracao } from '../types'
+import { getPartidasComCadastro, getPremios, savePremios, getConfig, saveConfig, exportCSV, getResgates } from '../db/storage'
+import { Premio, Configuracao, Resgate } from '../types'
 
-type Tab = 'ranking' | 'premios' | 'config'
+type Tab = 'ranking' | 'premios' | 'resgates' | 'config'
 
 type Props = {
   onClose: () => void
@@ -61,14 +61,18 @@ function PinScreen({ onUnlock, onCancel }: { onUnlock: () => void; onCancel: () 
 export default function DashboardScreen({ onClose }: Props) {
   const [unlocked, setUnlocked] = useState(false)
   const [tab, setTab] = useState<Tab>('ranking')
-  const [players, setPlayers] = useState<Player[]>([])
-  const [premios, setPremios] = useState<Premio[]>([])
-  const [config, setConfig] = useState<Configuracao | null>(null)
+  const [partidas, setPartidas] = useState<(ReturnType<typeof getPartidasComCadastro> extends Promise<infer T> ? T : never)>([])
+  const [premios,  setPremios]  = useState<Premio[]>([])
+  const [resgates, setResgates] = useState<Resgate[]>([])
+  const [config,   setConfig]   = useState<Configuracao | null>(null)
 
   const load = useCallback(async () => {
-    const [p, pr, cfg] = await Promise.all([getPlayers(), getPremios(), getConfig()])
-    setPlayers(p.sort((a, b) => b.pontuacao - a.pontuacao))
+    const [pts, pr, rsg, cfg] = await Promise.all([
+      getPartidasComCadastro(), getPremios(), getResgates(), getConfig(),
+    ])
+    setPartidas(pts.sort((a, b) => b.pontuacao - a.pontuacao))
     setPremios(pr)
+    setResgates(rsg)
     setConfig(cfg)
   }, [])
 
@@ -118,10 +122,10 @@ export default function DashboardScreen({ onClose }: Props) {
       </View>
 
       <View style={styles.tabs}>
-        {(['ranking','premios','config'] as Tab[]).map(t => (
+        {(['ranking','premios','resgates','config'] as Tab[]).map(t => (
           <TouchableOpacity key={t} style={[styles.tab, tab === t && styles.tabActive]} onPress={() => setTab(t)}>
             <Text style={[styles.tabText, tab === t && styles.tabTextActive]}>
-              {t === 'ranking' ? 'RANKING' : t === 'premios' ? 'PRÊMIOS' : 'CONFIG'}
+              {t === 'ranking' ? 'RANKING' : t === 'premios' ? 'PRÊMIOS' : t === 'resgates' ? 'RESGATES' : 'CONFIG'}
             </Text>
           </TouchableOpacity>
         ))}
@@ -131,24 +135,44 @@ export default function DashboardScreen({ onClose }: Props) {
         {tab === 'ranking' && (
           <>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>TOP JOGADORES ({players.length})</Text>
+              <Text style={styles.sectionTitle}>PARTIDAS ({partidas.length})</Text>
               <TouchableOpacity onPress={handleExport}>
                 <Text style={styles.exportBtn}>↓ CSV</Text>
               </TouchableOpacity>
             </View>
-            {players.length === 0 && (
+            {partidas.length === 0 && (
               <Text style={styles.emptyText}>Nenhum jogo registrado ainda.</Text>
             )}
-            {players.slice(0, 50).map((p, i) => (
+            {partidas.slice(0, 50).map((p, i) => (
               <View key={p.id} style={styles.rankRow}>
                 <Text style={[styles.rankPos, i < 3 && { color: C.neonGreen }]}>
                   {i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i+1}.`}
                 </Text>
                 <View style={styles.rankInfo}>
                   <Text style={styles.rankName}>{p.nome}</Text>
-                  <Text style={styles.rankSub}>{p.telefone} · {p.pares}/6 pares · {p.tempo}s</Text>
+                  <Text style={styles.rankSub}>{p.pares}/6 pares · {p.tempo}s · {new Date(p.data).toLocaleDateString('pt-BR')}</Text>
                 </View>
                 <Text style={styles.rankScore}>{p.pontuacao}</Text>
+              </View>
+            ))}
+          </>
+        )}
+
+        {tab === 'resgates' && (
+          <>
+            <Text style={styles.sectionTitle}>RESGATES ({resgates.length})</Text>
+            {resgates.length === 0 && (
+              <Text style={styles.emptyText}>Nenhum prêmio resgatado ainda.</Text>
+            )}
+            {resgates.slice().reverse().map(r => (
+              <View key={r.id} style={styles.rankRow}>
+                <View style={styles.rankInfo}>
+                  <Text style={styles.rankName}>{r.premioNome}</Text>
+                  <Text style={styles.rankSub}>{r.pontuacao} pts · {new Date(r.data).toLocaleString('pt-BR')}</Text>
+                </View>
+                <View style={[styles.statusBadge, r.status === 'resgatado' && styles.statusDone]}>
+                  <Text style={styles.statusText}>{r.status.toUpperCase()}</Text>
+                </View>
               </View>
             ))}
           </>
@@ -463,4 +487,8 @@ const styles = StyleSheet.create({
   },
   cfgDivider: { height: 1, backgroundColor: C.darkGray, marginVertical: 20 },
   cfgNote: { color: C.textDim, fontFamily: 'monospace', fontSize: 11, lineHeight: 18 },
+
+  statusBadge: { borderWidth: 1, borderColor: C.warning, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 2 },
+  statusDone:  { borderColor: C.neonGreen },
+  statusText:  { color: C.warning, fontFamily: 'monospace', fontSize: 9, letterSpacing: 1 },
 })

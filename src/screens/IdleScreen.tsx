@@ -2,13 +2,13 @@ import React, { useEffect, useRef, useState } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native'
 import { C } from '../theme'
 import { wp, hp, fp } from '../scale'
-import { getPlayers } from '../db/storage'
-import { Player } from '../types'
+import { getRanking } from '../db/storage'
+import { Partida } from '../types'
 
 type Props = { onStart: () => void; onAdmin: () => void }
 
 export default function IdleScreen({ onStart, onAdmin }: Props) {
-  const [topPlayers, setTopPlayers] = useState<Player[]>([])
+  const [topPlayers, setTopPlayers] = useState<(Partida & { nome: string })[]>([])
   const [adminTaps, setAdminTaps] = useState(0)
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pulse = useRef(new Animated.Value(1)).current
@@ -26,8 +26,8 @@ export default function IdleScreen({ onStart, onAdmin }: Props) {
   }, [])
 
   const loadRanking = async () => {
-    const p = await getPlayers()
-    setTopPlayers(p.sort((a, b) => b.pontuacao - a.pontuacao).slice(0, 5))
+    const top = await getRanking(5)
+    setTopPlayers(top)
   }
 
   const handleAdminTap = () => {

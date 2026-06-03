@@ -3,10 +3,10 @@ import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'rea
 import { C } from '../theme'
 import { wp, hp, fp } from '../scale'
 import VirtualKeyboard from '../components/VirtualKeyboard'
-import { savePlayer } from '../db/storage'
-import { Player } from '../types'
+import { saveCadastro } from '../db/storage'
+import { Cadastro } from '../types'
 
-type Props = { telefone: string; onComplete: (p: Player) => void; onBack: () => void }
+type Props = { telefone: string; onComplete: (c: Cadastro) => void; onBack: () => void }
 
 export default function CadastroScreen({ telefone, onComplete, onBack }: Props) {
   const [nome, setNome] = useState('')
@@ -17,12 +17,14 @@ export default function CadastroScreen({ telefone, onComplete, onBack }: Props) 
     if (nome.trim().length < 2) { setError('Digite seu nome completo'); return }
     setError(''); setLoading(true)
     try {
-      const player: Player = {
-        id: Date.now().toString(), nome: nome.trim().toUpperCase(),
-        telefone, pontuacao: 0, tempo: 0, pares: 0, data: new Date().toISOString(),
+      const cadastro: Cadastro = {
+        id: Date.now().toString(),
+        nome: nome.trim().toUpperCase(),
+        telefone,
+        dataCadastro: new Date().toISOString(),
       }
-      await savePlayer(player)
-      onComplete(player)
+      await saveCadastro(cadastro)
+      onComplete(cadastro)
     } finally { setLoading(false) }
   }
 

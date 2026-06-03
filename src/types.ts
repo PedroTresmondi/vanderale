@@ -6,16 +6,25 @@ export type Screen =
   | 'premiacao'
   | 'dashboard'
 
-export type Player = {
+// ─── Cadastro: identidade do jogador ─────────────────────────────────────────
+export type Cadastro = {
   id: string
   nome: string
   telefone: string
-  pontuacao: number
-  tempo: number
-  pares: number
-  data: string
+  dataCadastro: string
 }
 
+// ─── Partida: resultado de uma sessão de jogo ─────────────────────────────────
+export type Partida = {
+  id: string
+  cadastroId: string
+  pontuacao: number
+  tempo: number       // segundos gastos
+  pares: number       // pares acertados (0–6)
+  data: string        // ISO string
+}
+
+// ─── Premio: faixa de prêmio configurada no painel ───────────────────────────
 export type Premio = {
   id: string
   nome: string
@@ -25,10 +34,23 @@ export type Premio = {
   estoque: number
 }
 
+// ─── Resgate: tracking de prêmio desbloqueado por uma partida ────────────────
+export type Resgate = {
+  id: string
+  cadastroId: string
+  partidaId: string
+  premioId: string
+  premioNome: string
+  pontuacao: number
+  data: string        // ISO string
+  status: 'pendente' | 'resgatado'
+}
+
+// ─── Configuracao: parâmetros do jogo ────────────────────────────────────────
 export type Configuracao = {
   pontosPorPar: number
   tempoMaximo: number
   bonusTempo: number
   pinAdmin: string
-  previewTime: number   // segundos que as cartas ficam abertas no início
+  previewTime: number
 }
