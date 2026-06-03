@@ -30,4 +30,5 @@ export type Configuracao = {
   tempoMaximo: number
   bonusTempo: number
   pinAdmin: string
+  previewTime: number   // segundos que as cartas ficam abertas no início
 }

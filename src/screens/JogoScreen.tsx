@@ -7,10 +7,10 @@ import { getConfig, savePlayer } from '../db/storage'
 
 const PAIR_DATA = [
   { pairId: 1, label: 'SEGUNDA', emoji: '🌙' },
-  { pairId: 2, label: 'TERÇA', emoji: '🔥' },
-  { pairId: 3, label: 'QUARTA', emoji: '⚡' },
-  { pairId: 4, label: 'QUINTA', emoji: '🌿' },
-  { pairId: 5, label: 'SEXTA', emoji: '🎉' },
+  { pairId: 2, label: 'TERÇA',   emoji: '🔥' },
+  { pairId: 3, label: 'QUARTA',  emoji: '⚡' },
+  { pairId: 4, label: 'QUINTA',  emoji: '🌿' },
+  { pairId: 5, label: 'SEXTA',   emoji: '🎉' },
   { pairId: 6, label: 'VANDERALE', emoji: '⭐' },
 ]
 
@@ -26,37 +26,71 @@ function buildCards(): CardData[] {
   return doubled.map((c, i) => ({ ...c, id: i }))
 }
 
+type Phase = 'preview' | 'playing'
+
 type Props = {
   player: Player
   onFinish: (player: Player) => void
 }
 
 export default function JogoScreen({ player, onFinish }: Props) {
-  const [cards] = useState<CardData[]>(() => buildCards())
-  const [flipped, setFlipped] = useState<number[]>([])
-  const [matched, setMatched] = useState<number[]>([])
-  const [config, setConfig] = useState<Configuracao | null>(null)
+  const [cards]   = useState<CardData[]>(() => buildCards())
+  const [flipped, setFlipped]   = useState<number[]>([])
+  const [matched, setMatched]   = useState<number[]>([])
+  const [config,  setConfig]    = useState<Configuracao | null>(null)
   const [timeLeft, setTimeLeft] = useState(120)
-  const [locked, setLocked] = useState(false)
+  const [locked,  setLocked]    = useState(false)
 
-  const scoreRef = useRef(0)
+  // ── Preview ──────────────────────────────────────────────────────
+  const [phase, setPhase]               = useState<Phase>('preview')
+  const [previewCount, setPreviewCount] = useState(5)
+
+  // ── Score / streak ───────────────────────────────────────────────
+  const scoreRef   = useRef(0)
+  const streakRef  = useRef(0)          // acertos consecutivos
   const [scoreDisplay, setScoreDisplay] = useState(0)
-  const matchedRef = useRef<number[]>([])
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const configRef = useRef<Configuracao | null>(null)
+  const [streakDisplay, setStreakDisplay] = useState(0)
+
+  const matchedRef  = useRef<number[]>([])
+  const timerRef    = useRef<ReturnType<typeof setInterval> | null>(null)
+  const configRef   = useRef<Configuracao | null>(null)
   const timeLeftRef = useRef(120)
   const finishedRef = useRef(false)
-  const scoreAnim = useRef(new Animated.Value(1)).current
 
+  const scoreAnim  = useRef(new Animated.Value(1)).current
+  const streakAnim = useRef(new Animated.Value(1)).current
+
+  // ── Carregar config ──────────────────────────────────────────────
   useEffect(() => {
     getConfig().then(cfg => {
       setConfig(cfg)
       configRef.current = cfg
       setTimeLeft(cfg.tempoMaximo)
       timeLeftRef.current = cfg.tempoMaximo
+      setPreviewCount(cfg.previewTime)
     })
   }, [])
 
+  // ── Fase de preview: mostrar cartas por N segundos ───────────────
+  useEffect(() => {
+    if (!config || phase !== 'preview') return
+    const total = config.previewTime
+    setPreviewCount(total)
+
+    const iv = setInterval(() => {
+      setPreviewCount(prev => {
+        if (prev <= 1) {
+          clearInterval(iv)
+          setPhase('playing')
+          return 0
+        }
+        return prev - 1
+      })
+    }, 1000)
+    return () => clearInterval(iv)
+  }, [config, phase])
+
+  // ── Timer principal: só corre na fase de jogo ────────────────────
   const finish = useCallback((finalScore: number, pairs: number, elapsed: number) => {
     if (finishedRef.current) return
     finishedRef.current = true
@@ -66,7 +100,7 @@ export default function JogoScreen({ player, onFinish }: Props) {
   }, [player, onFinish])
 
   useEffect(() => {
-    if (!config) return
+    if (phase !== 'playing' || !config) return
     const startAt = Date.now()
     timerRef.current = setInterval(() => {
       timeLeftRef.current -= 1
@@ -76,17 +110,19 @@ export default function JogoScreen({ player, onFinish }: Props) {
       }
     }, 1000)
     return () => clearInterval(timerRef.current!)
-  }, [config])
+  }, [phase, config])
 
-  const animateScore = () => {
+  // ── Animações ────────────────────────────────────────────────────
+  const popAnim = (anim: Animated.Value) => {
     Animated.sequence([
-      Animated.timing(scoreAnim, { toValue: 1.5, duration: 120, useNativeDriver: false }),
-      Animated.timing(scoreAnim, { toValue: 1, duration: 180, useNativeDriver: false }),
+      Animated.timing(anim, { toValue: 1.5, duration: 120, useNativeDriver: false }),
+      Animated.timing(anim, { toValue: 1,   duration: 180, useNativeDriver: false }),
     ]).start()
   }
 
+  // ── Lógica de clique nas cartas ──────────────────────────────────
   const handleCardPress = (cardId: number) => {
-    if (locked || finishedRef.current) return
+    if (phase !== 'playing' || locked || finishedRef.current) return
     if (flipped.includes(cardId) || matchedRef.current.includes(cardId)) return
     if (flipped.length >= 2) return
 
@@ -99,16 +135,24 @@ export default function JogoScreen({ player, onFinish }: Props) {
       const cardB = cards[newFlipped[1]]
 
       if (cardA.pairId === cardB.pairId) {
+        // ✅ Acerto
+        const basePts   = configRef.current?.pontosPorPar ?? 100
+        const multiplier = Math.pow(1.1, streakRef.current)         // 1.0 → 1.1 → 1.21…
+        const pts        = Math.round(basePts * multiplier)
+
+        streakRef.current++
+        setStreakDisplay(streakRef.current)
+        popAnim(streakAnim)
+
+        scoreRef.current += pts
+        setScoreDisplay(scoreRef.current)
+        popAnim(scoreAnim)
+
         const newMatched = [...matchedRef.current, newFlipped[0], newFlipped[1]]
         matchedRef.current = newMatched
         setMatched(newMatched)
         setFlipped([])
         setLocked(false)
-
-        const pts = configRef.current?.pontosPorPar ?? 100
-        scoreRef.current += pts
-        setScoreDisplay(scoreRef.current)
-        animateScore()
 
         if (newMatched.length === cards.length) {
           const cfg = configRef.current
@@ -118,40 +162,42 @@ export default function JogoScreen({ player, onFinish }: Props) {
           setTimeout(() => finish(scoreRef.current, newMatched.length / 2, cfg ? cfg.tempoMaximo - timeLeftRef.current : 0), 600)
         }
       } else {
+        // ❌ Erro — zera streak
+        streakRef.current = 0
+        setStreakDisplay(0)
         setTimeout(() => { setFlipped([]); setLocked(false) }, 900)
       }
     }
   }
 
-  // ── Layout: 4 colunas × 3 linhas ──────────────────────────────────────────
-  const COLS = 4
-  const ROWS = 3
-  const CARD_MARGIN = 4
+  // ── Layout ───────────────────────────────────────────────────────
+  const COLS = 4, ROWS = 3, CARD_MARGIN = 4
   const { width: sw, height: sh } = Dimensions.get('window')
-  const HEADER_H = 64
-  const TITLE_H = 72
-  const FOOTER_H = 64
-  const GRID_PAD = 8
+  const HEADER_H = 64, TITLE_H = 72, FOOTER_H = 64, GRID_PAD = 8
   const availW = sw - GRID_PAD * 2 - CARD_MARGIN * 2 * COLS
   const availH = sh - HEADER_H - TITLE_H - FOOTER_H - GRID_PAD * 2 - CARD_MARGIN * 2 * ROWS
-  const byWidth = availW / COLS
-  const byHeight = availH / ROWS
-  const cardW = Math.min(byWidth, byHeight * 0.72)
-  const cardH = cardW / 0.72
+  const cardW  = Math.min(availW / COLS, (availH / ROWS) * 0.72)
+  const cardH  = cardW / 0.72
 
   const rows: (typeof cards)[] = []
   for (let i = 0; i < cards.length; i += COLS) rows.push(cards.slice(i, i + COLS))
 
-  const timerColor = timeLeft < 20 ? C.danger : timeLeft < 45 ? C.warning : C.neonGreen
+  const timerColor  = timeLeft < 20 ? C.danger : timeLeft < 45 ? C.warning : C.neonGreen
   const mm = String(Math.floor(timeLeft / 60)).padStart(2, '0')
   const ss = String(timeLeft % 60).padStart(2, '0')
+
+  const multiplierText = streakDisplay > 0
+    ? `x${Math.pow(1.1, streakDisplay).toFixed(2).replace(/0+$/, '').replace(/\.$/, '')}`
+    : null
+
+  // Na preview, todas as cartas ficam "flipped" (mostrando a frente)
+  const allIds = cards.map(c => c.id)
 
   return (
     <View style={styles.container}>
 
-      {/* ── HEADER ─────────────────────────────────────────────────────── */}
+      {/* ── HEADER ─────────────────────────────────────────────────── */}
       <View style={styles.header}>
-        {/* Logo */}
         <View style={styles.headerLogo}>
           <View style={styles.miniLogoBox}>
             <Text style={styles.miniLogoLine}>VAN</Text>
@@ -159,10 +205,8 @@ export default function JogoScreen({ player, onFinish }: Props) {
             <Text style={styles.miniLogoLine}>ALE</Text>
           </View>
         </View>
-
         <View style={styles.headerDivV} />
 
-        {/* Pontos */}
         <View style={styles.headerStat}>
           <Text style={styles.statLabel}>PONTOS</Text>
           <Animated.Text style={[styles.statValue, { transform: [{ scale: scoreAnim }] }]}>
@@ -170,33 +214,55 @@ export default function JogoScreen({ player, onFinish }: Props) {
           </Animated.Text>
         </View>
 
-        {/* Raio divisor */}
         <Text style={styles.headerBolt}>⚡</Text>
 
-        {/* Pares */}
+        {/* Streak */}
         <View style={styles.headerStat}>
-          <Text style={styles.statLabel}>PARES ACERTOS</Text>
+          <Text style={styles.statLabel}>COMBO</Text>
+          <Animated.Text style={[styles.statValue, streakDisplay > 0 && { color: C.neonGreen }, { transform: [{ scale: streakAnim }] }]}>
+            {multiplierText ?? '—'}
+          </Animated.Text>
+        </View>
+
+        <Text style={styles.headerBolt}>⚡</Text>
+
+        <View style={styles.headerStat}>
+          <Text style={styles.statLabel}>PARES</Text>
           <Text style={styles.statValue}>{matched.length}/{cards.length}</Text>
         </View>
 
-        {/* Tempo */}
         <View style={styles.headerStat}>
           <Text style={styles.statLabel}>TEMPO</Text>
           <Text style={[styles.statValue, { color: timerColor }]}>{mm}:{ss}</Text>
         </View>
       </View>
 
-      {/* ── TÍTULO ─────────────────────────────────────────────────────── */}
+      {/* ── TÍTULO ─────────────────────────────────────────────────── */}
       <View style={styles.titleSection}>
-        <View style={styles.titleRow}>
-          <Text style={styles.titleBolt}>⚡</Text>
-          <Text style={styles.titleText}>ENCONTRE OS PARES!</Text>
-          <Text style={styles.titleBolt}>⚡</Text>
-        </View>
-        <Text style={styles.titleSub}>DIAS DA SEMANA  •  PRATOS DO DIA  •  E UMA CARTA ESPECIAL</Text>
+        {phase === 'preview' ? (
+          <>
+            <View style={styles.titleRow}>
+              <Text style={styles.titleBolt}>👀</Text>
+              <Text style={[styles.titleText, { color: C.warning }]}>MEMORIZE AS CARTAS!</Text>
+              <Text style={styles.titleBolt}>👀</Text>
+            </View>
+            <View style={styles.previewCountRow}>
+              <Text style={styles.previewCountText}>{previewCount}</Text>
+            </View>
+          </>
+        ) : (
+          <>
+            <View style={styles.titleRow}>
+              <Text style={styles.titleBolt}>⚡</Text>
+              <Text style={styles.titleText}>ENCONTRE OS PARES!</Text>
+              <Text style={styles.titleBolt}>⚡</Text>
+            </View>
+            <Text style={styles.titleSub}>DIAS DA SEMANA  •  PRATOS DO DIA  •  E UMA CARTA ESPECIAL</Text>
+          </>
+        )}
       </View>
 
-      {/* ── GRID ───────────────────────────────────────────────────────── */}
+      {/* ── GRID ───────────────────────────────────────────────────── */}
       <View style={styles.grid}>
         {rows.map((row, ri) => (
           <View key={ri} style={styles.gridRow}>
@@ -206,7 +272,8 @@ export default function JogoScreen({ player, onFinish }: Props) {
                 card={card}
                 cardWidth={cardW}
                 cardHeight={cardH}
-                isFlipped={flipped.includes(card.id)}
+                // Preview: todos abertos; jogo: só os que foram clicados/acertados
+                isFlipped={phase === 'preview' ? true : flipped.includes(card.id)}
                 isMatched={matched.includes(card.id)}
                 onPress={() => handleCardPress(card.id)}
               />
@@ -215,15 +282,26 @@ export default function JogoScreen({ player, onFinish }: Props) {
         ))}
       </View>
 
-      {/* ── RODAPÉ / DICA ──────────────────────────────────────────────── */}
+      {/* ── RODAPÉ ─────────────────────────────────────────────────── */}
       <View style={styles.footer}>
-        <View style={styles.footerRow}>
-          <Text style={styles.dicaLabel}>DICA</Text>
-          <Text style={styles.footerBolt}>⚡</Text>
-        </View>
-        <Text style={styles.footerText}>
-          ACERTE OS PARES PARA REVELAR INFORMAÇÕES{'\n'}SOBRE NOSSOS PRATOS E O VANDERALE!
-        </Text>
+        {phase === 'preview' ? (
+          <Text style={styles.footerPreviewText}>
+            As cartas vão virar em <Text style={{ color: C.warning, fontWeight: '900' }}>{previewCount}s</Text>… prepare-se!
+          </Text>
+        ) : (
+          <>
+            <View style={styles.footerRow}>
+              <Text style={styles.dicaLabel}>DICA</Text>
+              <Text style={styles.footerBolt}>⚡</Text>
+              {streakDisplay > 1 && (
+                <Text style={styles.comboMsg}>🔥 COMBO ×{streakDisplay}!</Text>
+              )}
+            </View>
+            <Text style={styles.footerText}>
+              ACERTE OS PARES PARA REVELAR INFORMAÇÕES{'\n'}SOBRE NOSSOS PRATOS E O VANDERALE!
+            </Text>
+          </>
+        )}
         <Text style={styles.hopIcon}>🌿</Text>
       </View>
     </View>
@@ -233,7 +311,6 @@ export default function JogoScreen({ player, onFinish }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0d1408' },
 
-  /* header */
   header: {
     height: 64,
     flexDirection: 'row',
@@ -243,30 +320,18 @@ const styles = StyleSheet.create({
     borderBottomColor: C.neonGreen,
     paddingHorizontal: 8,
   },
-  headerLogo: { paddingHorizontal: 4 },
+  headerLogo: { paddingHorizontal: 2 },
   miniLogoBox: {
-    borderWidth: 2,
-    borderColor: '#111',
-    backgroundColor: C.agedWhite,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    alignItems: 'center',
+    borderWidth: 2, borderColor: '#111', backgroundColor: C.agedWhite,
+    paddingHorizontal: 5, paddingVertical: 1, alignItems: 'center',
   },
-  miniLogoLine: {
-    fontFamily: 'monospace',
-    fontWeight: '900',
-    fontSize: 9,
-    color: '#111',
-    letterSpacing: 1,
-    lineHeight: 11,
-  },
-  headerDivV: { width: 2, height: 36, backgroundColor: C.neonGreen, marginHorizontal: 8, opacity: 0.5 },
+  miniLogoLine: { fontFamily: 'monospace', fontWeight: '900', fontSize: 9, color: '#111', letterSpacing: 1, lineHeight: 11 },
+  headerDivV: { width: 2, height: 36, backgroundColor: C.neonGreen, marginHorizontal: 6, opacity: 0.5 },
   headerStat: { flex: 1, alignItems: 'center' },
-  statLabel: { color: C.textDim, fontFamily: 'monospace', fontSize: 8, letterSpacing: 1 },
-  statValue: { color: C.agedWhite, fontFamily: 'monospace', fontWeight: '900', fontSize: 18, marginTop: 1 },
-  headerBolt: { color: C.neonGreen, fontSize: 18, paddingHorizontal: 4 },
+  statLabel: { color: C.textDim, fontFamily: 'monospace', fontSize: 7, letterSpacing: 1 },
+  statValue: { color: C.agedWhite, fontFamily: 'monospace', fontWeight: '900', fontSize: 16, marginTop: 1 },
+  headerBolt: { color: C.neonGreen, fontSize: 14, paddingHorizontal: 2 },
 
-  /* título */
   titleSection: {
     height: 72,
     alignItems: 'center',
@@ -276,27 +341,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  titleBolt: { color: C.neonGreen, fontSize: 16 },
+  titleBolt: { color: C.neonGreen, fontSize: 14 },
   titleText: {
-    fontFamily: 'monospace',
-    fontWeight: '900',
-    fontSize: 20,
-    color: C.neonGreen,
-    letterSpacing: 2,
-    textShadowColor: C.neonGreen,
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 8,
+    fontFamily: 'monospace', fontWeight: '900', fontSize: 18,
+    color: C.neonGreen, letterSpacing: 2,
+    textShadowColor: C.neonGreen, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8,
   },
-  titleSub: {
-    fontFamily: 'monospace',
-    fontSize: 9,
-    color: C.textDim,
-    letterSpacing: 1,
-    marginTop: 4,
-    textAlign: 'center',
+  titleSub: { fontFamily: 'monospace', fontSize: 9, color: C.textDim, letterSpacing: 1, marginTop: 4, textAlign: 'center' },
+
+  // preview countdown
+  previewCountRow: { marginTop: 2 },
+  previewCountText: {
+    fontFamily: 'monospace', fontWeight: '900', fontSize: 24,
+    color: C.warning,
+    textShadowColor: C.warning, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 10,
   },
 
-  /* grid */
   grid: {
     flex: 1,
     justifyContent: 'center',
@@ -304,12 +364,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  gridRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-  },
+  gridRow: { flexDirection: 'row', justifyContent: 'center' },
 
-  /* rodapé */
   footer: {
     height: 64,
     alignItems: 'center',
@@ -318,22 +374,11 @@ const styles = StyleSheet.create({
     borderTopColor: 'rgba(57,255,20,0.2)',
     paddingHorizontal: 16,
   },
+  footerPreviewText: { fontFamily: 'monospace', fontSize: 12, color: C.agedWhite, letterSpacing: 1 },
   footerRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dicaLabel: {
-    fontFamily: 'monospace',
-    fontWeight: '900',
-    fontSize: 11,
-    color: C.neonGreen,
-    letterSpacing: 3,
-  },
+  dicaLabel: { fontFamily: 'monospace', fontWeight: '900', fontSize: 11, color: C.neonGreen, letterSpacing: 3 },
   footerBolt: { color: C.neonGreen, fontSize: 12 },
-  footerText: {
-    fontFamily: 'monospace',
-    fontSize: 9,
-    color: C.textDim,
-    textAlign: 'center',
-    letterSpacing: 1,
-    marginTop: 2,
-  },
+  comboMsg: { fontFamily: 'monospace', fontWeight: '900', fontSize: 12, color: C.warning, letterSpacing: 2 },
+  footerText: { fontFamily: 'monospace', fontSize: 9, color: C.textDim, textAlign: 'center', letterSpacing: 1, marginTop: 2 },
   hopIcon: { fontSize: 14, opacity: 0.6, marginTop: 2 },
 })

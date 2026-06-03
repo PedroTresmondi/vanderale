@@ -12,6 +12,7 @@ export const DEFAULT_CONFIG: Configuracao = {
   tempoMaximo: 120,
   bonusTempo: 200,
   pinAdmin: '1234',
+  previewTime: 5,
 }
 
 const DEFAULT_PREMIOS: Premio[] = [

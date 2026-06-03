@@ -242,6 +242,15 @@ export default function DashboardScreen({ onClose }: Props) {
               />
             </View>
             <View style={styles.cfgRow}>
+              <Text style={styles.cfgLabel}>Preview inicial das cartas (segundos)</Text>
+              <TextInput
+                style={styles.cfgInput}
+                value={String(config.previewTime ?? 5)}
+                keyboardType="numeric"
+                onChangeText={v => setConfig({ ...config, previewTime: parseInt(v) || 5 })}
+              />
+            </View>
+            <View style={styles.cfgRow}>
               <Text style={styles.cfgLabel}>Bônus máximo de tempo</Text>
               <TextInput
                 style={styles.cfgInput}
