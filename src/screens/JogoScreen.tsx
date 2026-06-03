@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { View, Text, StyleSheet, Animated, Dimensions } from 'react-native'
+import { View, Text, StyleSheet, Animated, Dimensions, Platform } from 'react-native'
 import { C } from '../theme'
 import { hp, fp } from '../scale'
 import MemoryCard, { CardData } from '../components/MemoryCard'
@@ -113,7 +113,44 @@ export default function JogoScreen({ player, onFinish }: Props) {
     return () => clearInterval(timerRef.current!)
   }, [phase, config])
 
-  // ── Animações ────────────────────────────────────────────────────
+  // ── Overlay de COMBO ─────────────────────────────────────────────
+  const [comboVisible, setComboVisible] = useState(false)
+  const [comboCount, setComboCount]     = useState(0)
+  const [comboBonus, setComboBonus]     = useState(0)
+  const comboScale   = useRef(new Animated.Value(0)).current
+  const comboOpacity = useRef(new Animated.Value(0)).current
+  const comboShake   = useRef(new Animated.Value(0)).current
+
+  const showCombo = (streak: number, bonus: number) => {
+    setComboCount(streak)
+    setComboBonus(bonus)
+    setComboVisible(true)
+    comboScale.setValue(0)
+    comboOpacity.setValue(0)
+    comboShake.setValue(0)
+
+    Animated.sequence([
+      // entrada: escala + fade in
+      Animated.parallel([
+        Animated.spring(comboScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: false }),
+        Animated.timing(comboOpacity, { toValue: 1, duration: 150, useNativeDriver: false }),
+      ]),
+      // shake lateral
+      Animated.sequence([
+        Animated.timing(comboShake, { toValue: 12,  duration: 60,  useNativeDriver: false }),
+        Animated.timing(comboShake, { toValue: -12, duration: 60,  useNativeDriver: false }),
+        Animated.timing(comboShake, { toValue: 8,   duration: 50,  useNativeDriver: false }),
+        Animated.timing(comboShake, { toValue: -8,  duration: 50,  useNativeDriver: false }),
+        Animated.timing(comboShake, { toValue: 0,   duration: 40,  useNativeDriver: false }),
+      ]),
+      // pausa visível
+      Animated.delay(500),
+      // saída: fade out
+      Animated.timing(comboOpacity, { toValue: 0, duration: 250, useNativeDriver: false }),
+    ]).start(() => setComboVisible(false))
+  }
+
+  // ── Animações do header ───────────────────────────────────────────
   const popAnim = (anim: Animated.Value) => {
     Animated.sequence([
       Animated.timing(anim, { toValue: 1.5, duration: 120, useNativeDriver: false }),
@@ -136,14 +173,17 @@ export default function JogoScreen({ player, onFinish }: Props) {
       const cardB = cards[newFlipped[1]]
 
       if (cardA.pairId === cardB.pairId) {
-        // ✅ Acerto
-        const basePts   = configRef.current?.pontosPorPar ?? 100
-        const multiplier = Math.pow(1.1, streakRef.current)         // 1.0 → 1.1 → 1.21…
-        const pts        = Math.round(basePts * multiplier)
+        // ✅ Acerto — base + bônus flat de +50 por streak acumulado
+        const basePts  = configRef.current?.pontosPorPar ?? 100
+        const bonus    = streakRef.current * 50            // +50 por cada acerto consecutivo anterior
+        const pts      = basePts + bonus
 
         streakRef.current++
         setStreakDisplay(streakRef.current)
         popAnim(streakAnim)
+
+        // mostra overlay só a partir do 2º acerto consecutivo
+        if (streakRef.current > 1) showCombo(streakRef.current, bonus)
 
         scoreRef.current += pts
         setScoreDisplay(scoreRef.current)
@@ -187,9 +227,7 @@ export default function JogoScreen({ player, onFinish }: Props) {
   const mm = String(Math.floor(timeLeft / 60)).padStart(2, '0')
   const ss = String(timeLeft % 60).padStart(2, '0')
 
-  const multiplierText = streakDisplay > 0
-    ? `x${Math.pow(1.1, streakDisplay).toFixed(2).replace(/0+$/, '').replace(/\.$/, '')}`
-    : null
+  const comboLabel = streakDisplay > 1 ? `×${streakDisplay}` : streakDisplay === 1 ? '×1' : '—'
 
   // Na preview, todas as cartas ficam "flipped" (mostrando a frente)
   const allIds = cards.map(c => c.id)
@@ -220,8 +258,8 @@ export default function JogoScreen({ player, onFinish }: Props) {
         {/* Streak */}
         <View style={styles.headerStat}>
           <Text style={styles.statLabel}>COMBO</Text>
-          <Animated.Text style={[styles.statValue, streakDisplay > 0 && { color: C.neonGreen }, { transform: [{ scale: streakAnim }] }]}>
-            {multiplierText ?? '—'}
+          <Animated.Text style={[styles.statValue, streakDisplay > 1 && { color: C.warning }, { transform: [{ scale: streakAnim }] }]}>
+            {comboLabel}
           </Animated.Text>
         </View>
 
@@ -282,6 +320,23 @@ export default function JogoScreen({ player, onFinish }: Props) {
           </View>
         ))}
       </View>
+
+      {/* ── OVERLAY COMBO ──────────────────────────────────────────── */}
+      {comboVisible && (
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.comboOverlay, {
+            opacity: comboOpacity,
+            transform: [{ scale: comboScale }, { translateX: comboShake }],
+          }]}
+        >
+          <Text style={styles.comboFire}>🔥</Text>
+          <Text style={styles.comboTitle}>COMBO!</Text>
+          <Text style={styles.comboCount}>×{comboCount}</Text>
+          <Text style={styles.comboBonus}>+{comboBonus} PTS BÔNUS</Text>
+          <Text style={styles.comboFire}>🔥</Text>
+        </Animated.View>
+      )}
 
       {/* ── RODAPÉ ─────────────────────────────────────────────────── */}
       <View style={styles.footer}>
@@ -382,4 +437,48 @@ const styles = StyleSheet.create({
   comboMsg: { fontFamily: 'monospace', fontWeight: '900', fontSize: 12, color: C.warning, letterSpacing: 2 },
   footerText: { fontFamily: 'monospace', fontSize: 9, color: C.textDim, textAlign: 'center', letterSpacing: 1, marginTop: 2 },
   hopIcon: { fontSize: 14, opacity: 0.6, marginTop: 2 },
+
+  /* overlay combo */
+  comboOverlay: {
+    position: 'absolute',
+    top: 0, left: 0, right: 0, bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    zIndex: 99,
+  },
+  comboFire:  { fontSize: fp(10), lineHeight: fp(12) },
+  comboTitle: {
+    fontFamily: 'monospace',
+    fontWeight: '900',
+    fontSize: fp(13),
+    color: C.warning,
+    letterSpacing: 6,
+    textShadowColor: C.warning,
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 20,
+  },
+  comboCount: {
+    fontFamily: 'monospace',
+    fontWeight: '900',
+    fontSize: fp(18),
+    color: C.neonGreen,
+    letterSpacing: 4,
+    textShadowColor: C.neonGreen,
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 24,
+    lineHeight: fp(20),
+  },
+  comboBonus: {
+    fontFamily: 'monospace',
+    fontWeight: '900',
+    fontSize: fp(5),
+    color: C.agedWhite,
+    letterSpacing: 3,
+    marginTop: fp(1),
+    backgroundColor: C.neonGreen,
+    color: C.black,
+    paddingHorizontal: fp(3),
+    paddingVertical: fp(1),
+  },
 })
