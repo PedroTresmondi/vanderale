@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { C } from '../theme'
+import { hp, fp } from '../scale'
 
 type Mode = 'alpha' | 'numeric'
 
@@ -98,7 +99,7 @@ export default function VirtualKeyboard({ value, onChange, maxLength = 100, mode
 const styles = StyleSheet.create({
   container: {
     backgroundColor: C.darkGray,
-    paddingVertical: 8,
+    paddingVertical: hp(0.8),
     paddingHorizontal: 4,
     borderTopWidth: 1,
     borderTopColor: C.mediumGray,
@@ -106,24 +107,24 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     justifyContent: 'center',
-    marginBottom: 5,
+    marginBottom: hp(0.6),
   },
   key: {
     backgroundColor: C.mediumGray,
     borderWidth: 1,
     borderColor: '#3a3a3a',
     borderRadius: 4,
-    minWidth: 38,
-    height: 44,
+    minWidth: fp(5.5),
+    height: hp(5.5),
     marginHorizontal: 2,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
   },
   keyNumeric: {
-    minWidth: 80,
-    height: 56,
-    marginHorizontal: 8,
+    minWidth: fp(18),
+    height: hp(7),
+    marginHorizontal: fp(2),
   },
   keyEmpty: {
     backgroundColor: 'transparent',
@@ -132,14 +133,14 @@ const styles = StyleSheet.create({
   keyText: {
     color: C.agedWhite,
     fontFamily: 'monospace',
-    fontSize: 13,
+    fontSize: fp(2.5),
     fontWeight: '700',
   },
   modeBtn: {
     backgroundColor: C.neonGreen,
-    marginHorizontal: 16,
-    marginTop: 4,
-    paddingVertical: 8,
+    marginHorizontal: fp(4),
+    marginTop: hp(0.5),
+    paddingVertical: hp(0.8),
     alignItems: 'center',
     borderRadius: 4,
   },
@@ -147,7 +148,7 @@ const styles = StyleSheet.create({
     color: C.black,
     fontFamily: 'monospace',
     fontWeight: '900',
-    fontSize: 13,
+    fontSize: fp(2.2),
     letterSpacing: 2,
   },
 })

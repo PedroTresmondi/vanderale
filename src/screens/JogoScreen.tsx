@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { View, Text, StyleSheet, Animated, Dimensions } from 'react-native'
 import { C } from '../theme'
+import { hp, fp } from '../scale'
 import MemoryCard, { CardData } from '../components/MemoryCard'
 import { Player, Configuracao } from '../types'
 import { getConfig, savePlayer } from '../db/storage'
@@ -173,7 +174,7 @@ export default function JogoScreen({ player, onFinish }: Props) {
   // ── Layout ───────────────────────────────────────────────────────
   const COLS = 4, ROWS = 3, CARD_MARGIN = 4
   const { width: sw, height: sh } = Dimensions.get('window')
-  const HEADER_H = 64, TITLE_H = 72, FOOTER_H = 64, GRID_PAD = 8
+  const HEADER_H = hp(8), TITLE_H = hp(9), FOOTER_H = hp(8), GRID_PAD = 8
   const availW = sw - GRID_PAD * 2 - CARD_MARGIN * 2 * COLS
   const availH = sh - HEADER_H - TITLE_H - FOOTER_H - GRID_PAD * 2 - CARD_MARGIN * 2 * ROWS
   const cardW  = Math.min(availW / COLS, (availH / ROWS) * 0.72)
@@ -312,7 +313,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0d1408' },
 
   header: {
-    height: 64,
+    height: hp(8),
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#111',
@@ -333,7 +334,7 @@ const styles = StyleSheet.create({
   headerBolt: { color: C.neonGreen, fontSize: 14, paddingHorizontal: 2 },
 
   titleSection: {
-    height: 72,
+    height: hp(9),
     alignItems: 'center',
     justifyContent: 'center',
     borderBottomWidth: 1,
@@ -367,7 +368,7 @@ const styles = StyleSheet.create({
   gridRow: { flexDirection: 'row', justifyContent: 'center' },
 
   footer: {
-    height: 64,
+    height: hp(8),
     alignItems: 'center',
     justifyContent: 'center',
     borderTopWidth: 1,

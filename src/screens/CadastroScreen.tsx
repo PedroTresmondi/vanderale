@@ -1,122 +1,78 @@
 import React, { useState } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native'
 import { C } from '../theme'
+import { wp, hp, fp } from '../scale'
 import VirtualKeyboard from '../components/VirtualKeyboard'
 import { savePlayer } from '../db/storage'
 import { Player } from '../types'
 
-type Props = {
-  telefone: string
-  onComplete: (player: Player) => void
-  onBack: () => void
-}
+type Props = { telefone: string; onComplete: (p: Player) => void; onBack: () => void }
 
 export default function CadastroScreen({ telefone, onComplete, onBack }: Props) {
   const [nome, setNome] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const handleConfirm = async () => {
-    if (nome.trim().length < 2) {
-      setError('Digite seu nome completo')
-      return
-    }
-    setError('')
-    setLoading(true)
+  const go = async () => {
+    if (nome.trim().length < 2) { setError('Digite seu nome completo'); return }
+    setError(''); setLoading(true)
     try {
       const player: Player = {
-        id: Date.now().toString(),
-        nome: nome.trim().toUpperCase(),
-        telefone,
-        pontuacao: 0,
-        tempo: 0,
-        pares: 0,
-        data: new Date().toISOString(),
+        id: Date.now().toString(), nome: nome.trim().toUpperCase(),
+        telefone, pontuacao: 0, tempo: 0, pares: 0, data: new Date().toISOString(),
       }
       await savePlayer(player)
       onComplete(player)
-    } finally {
-      setLoading(false)
-    }
+    } finally { setLoading(false) }
   }
 
   return (
-    <View style={styles.container}>
-      <TouchableOpacity style={styles.backBtn} onPress={onBack}>
-        <Text style={styles.backText}>← VOLTAR</Text>
-      </TouchableOpacity>
-
-      <View style={styles.header}>
-        <Text style={styles.title}>CADASTRO</Text>
-        <Text style={styles.subtitle}>Como devemos te chamar?</Text>
-        <Text style={styles.phone}>{telefone}</Text>
-      </View>
-
-      <View style={styles.inputArea}>
-        <Text style={styles.inputLabel}>NOME COMPLETO</Text>
-        <View style={styles.inputBox}>
-          <Text style={[styles.inputValue, nome.length === 0 && styles.placeholder]} numberOfLines={1}>
+    <View style={s.root}>
+      {/* topo fixo */}
+      <View style={s.top}>
+        <TouchableOpacity onPress={onBack}><Text style={s.back}>← VOLTAR</Text></TouchableOpacity>
+        <Text style={s.title}>CADASTRO</Text>
+        <Text style={s.sub}>Como devemos te chamar?</Text>
+        <Text style={s.phone}>{telefone}</Text>
+        <Text style={s.label}>NOME COMPLETO</Text>
+        <View style={s.inputBox}>
+          <Text style={[s.input, nome.length === 0 && s.placeholder]} numberOfLines={1}>
             {nome.length > 0 ? nome : 'SEU NOME AQUI'}
           </Text>
         </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <Text style={s.error}>{error}</Text> : null}
       </View>
 
-      <VirtualKeyboard value={nome} onChange={setNome} maxLength={40} mode="alpha" />
+      {/* teclado — ocupa o espaço restante */}
+      <View style={s.kbWrap}>
+        <VirtualKeyboard value={nome} onChange={setNome} maxLength={40} mode="alpha" />
+      </View>
 
+      {/* botão */}
       <TouchableOpacity
-        style={[styles.confirmBtn, (loading || nome.trim().length < 2) && styles.btnDisabled]}
-        onPress={handleConfirm}
-        disabled={loading || nome.trim().length < 2}
+        style={[s.confirmBtn, (loading || nome.trim().length < 2) && s.btnDis]}
+        onPress={go} disabled={loading || nome.trim().length < 2}
       >
-        {loading
-          ? <ActivityIndicator color={C.black} />
-          : <Text style={styles.confirmBtnText}>JOGAR! →</Text>
-        }
+        {loading ? <ActivityIndicator color={C.black} /> : <Text style={s.confirmTxt}>JOGAR! →</Text>}
       </TouchableOpacity>
     </View>
   )
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.black },
-  backBtn: { padding: 20 },
-  backText: { color: C.neonGreen, fontFamily: 'monospace', fontSize: 14, letterSpacing: 2 },
-  header: { alignItems: 'center', paddingVertical: 24 },
-  title: {
-    fontSize: 26,
-    fontFamily: 'monospace',
-    fontWeight: '900',
-    color: C.neonGreen,
-    letterSpacing: 6,
-  },
-  subtitle: { color: C.agedWhite, fontFamily: 'monospace', fontSize: 13, marginTop: 8, letterSpacing: 1 },
-  phone: { color: C.textDim, fontFamily: 'monospace', fontSize: 12, marginTop: 4, letterSpacing: 2 },
-  inputArea: { paddingHorizontal: 40, marginBottom: 16 },
-  inputLabel: { color: C.textDim, fontFamily: 'monospace', fontSize: 11, letterSpacing: 3, marginBottom: 10 },
-  inputBox: { borderBottomWidth: 2, borderBottomColor: C.neonGreen, paddingVertical: 12 },
-  inputValue: {
-    color: C.agedWhite,
-    fontFamily: 'monospace',
-    fontSize: 24,
-    letterSpacing: 2,
-    textAlign: 'center',
-    fontWeight: '700',
-  },
-  placeholder: { color: C.textDim, fontSize: 16, fontWeight: '400' },
-  error: { color: C.danger, fontFamily: 'monospace', fontSize: 12, marginTop: 8, textAlign: 'center' },
-  confirmBtn: {
-    backgroundColor: C.neonGreen,
-    margin: 24,
-    padding: 20,
-    alignItems: 'center',
-  },
-  btnDisabled: { opacity: 0.35 },
-  confirmBtnText: {
-    color: C.black,
-    fontFamily: 'monospace',
-    fontWeight: '900',
-    fontSize: 18,
-    letterSpacing: 4,
-  },
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: '#0d1408' },
+  top: { paddingHorizontal: wp(8), paddingTop: hp(1.5) },
+  back: { color: C.neonGreen, fontFamily: 'monospace', fontSize: fp(2.4), letterSpacing: 2, marginBottom: hp(1) },
+  title: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(5), color: C.neonGreen, letterSpacing: 6, textAlign: 'center' },
+  sub: { fontFamily: 'monospace', fontSize: fp(2.2), color: C.agedWhite, textAlign: 'center', marginTop: hp(0.5) },
+  phone: { fontFamily: 'monospace', fontSize: fp(2), color: C.textDim, textAlign: 'center', marginTop: hp(0.3), marginBottom: hp(1.5) },
+  label: { fontFamily: 'monospace', fontSize: fp(2), color: C.textDim, letterSpacing: 3, marginBottom: hp(0.8) },
+  inputBox: { borderBottomWidth: 2, borderBottomColor: C.neonGreen, paddingVertical: hp(1) },
+  input: { fontFamily: 'monospace', fontSize: fp(4.5), color: C.agedWhite, letterSpacing: 2, textAlign: 'center', fontWeight: '700' },
+  placeholder: { color: C.textDim, fontSize: fp(3), fontWeight: '400' },
+  error: { color: C.danger, fontFamily: 'monospace', fontSize: fp(2), textAlign: 'center', marginTop: hp(0.5) },
+  kbWrap: { flex: 1 },
+  confirmBtn: { backgroundColor: C.neonGreen, margin: wp(6), padding: hp(2), alignItems: 'center' },
+  btnDis: { opacity: 0.35 },
+  confirmTxt: { color: C.black, fontFamily: 'monospace', fontWeight: '900', fontSize: fp(3), letterSpacing: 4 },
 })
