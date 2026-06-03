@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { View, Text, StyleSheet, Animated, Dimensions, Platform } from 'react-native'
 import { C } from '../theme'
+import { B } from '../brand'
 import { hp, fp } from '../scale'
 import MemoryCard, { CardData } from '../components/MemoryCard'
 import { Cadastro, Partida, Configuracao } from '../types'
@@ -249,9 +250,9 @@ export default function JogoScreen({ cadastro, onFinish }: Props) {
       <View style={styles.header}>
         <View style={styles.headerLogo}>
           <View style={styles.miniLogoBox}>
-            <Text style={styles.miniLogoLine}>VAN</Text>
-            <Text style={styles.miniLogoLine}>DER</Text>
-            <Text style={styles.miniLogoLine}>ALE</Text>
+            {B.logoLines.map((line, i) => (
+              <Text key={i} style={styles.miniLogoLine}>{line}</Text>
+            ))}
           </View>
         </View>
         <View style={styles.headerDivV} />
@@ -375,7 +376,7 @@ export default function JogoScreen({ cadastro, onFinish }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0d1408' },
+  container: { flex: 1, backgroundColor: B.bg },
 
   header: {
     height: hp(11),
@@ -391,11 +392,11 @@ const styles = StyleSheet.create({
     borderWidth: 2, borderColor: '#111', backgroundColor: C.agedWhite,
     paddingHorizontal: fp(1), paddingVertical: fp(0.3), alignItems: 'center',
   },
-  miniLogoLine: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(2), color: '#111', letterSpacing: 1, lineHeight: fp(2.6) },
+  miniLogoLine: { fontFamily: B.font, fontWeight: '900', fontSize: fp(2), color: '#111', letterSpacing: 1, lineHeight: fp(2.6) },
   headerDivV: { width: 2, height: hp(6), backgroundColor: C.neonGreen, marginHorizontal: fp(1), opacity: 0.5 },
   headerStat: { flex: 1, alignItems: 'center' },
-  statLabel: { color: C.textDim, fontFamily: 'monospace', fontSize: fp(1.6), letterSpacing: 1 },
-  statValue: { color: C.agedWhite, fontFamily: 'monospace', fontWeight: '900', fontSize: fp(3.8), marginTop: fp(0.2) },
+  statLabel: { color: C.textDim, fontFamily: B.font, fontSize: fp(1.6), letterSpacing: 1 },
+  statValue: { color: C.agedWhite, fontFamily: B.font, fontWeight: '900', fontSize: fp(3.8), marginTop: fp(0.2) },
   headerBolt: { color: C.neonGreen, fontSize: fp(3), paddingHorizontal: fp(0.5) },
 
   titleSection: {
@@ -409,16 +410,16 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: fp(1) },
   titleBolt: { color: C.neonGreen, fontSize: fp(3) },
   titleText: {
-    fontFamily: 'monospace', fontWeight: '900', fontSize: fp(4),
+    fontFamily: B.font, fontWeight: '900', fontSize: fp(4),
     color: C.neonGreen, letterSpacing: 2,
     textShadowColor: C.neonGreen, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8,
   },
-  titleSub: { fontFamily: 'monospace', fontSize: fp(2), color: C.textDim, letterSpacing: 0.5, marginTop: fp(0.5), textAlign: 'center' },
+  titleSub: { fontFamily: B.font, fontSize: fp(2), color: C.textDim, letterSpacing: 0.5, marginTop: fp(0.5), textAlign: 'center' },
 
   // preview countdown
   previewCountRow: { marginTop: fp(0.5) },
   previewCountText: {
-    fontFamily: 'monospace', fontWeight: '900', fontSize: fp(5),
+    fontFamily: B.font, fontWeight: '900', fontSize: fp(5),
     color: C.warning,
     textShadowColor: C.warning, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 10,
   },
@@ -440,12 +441,12 @@ const styles = StyleSheet.create({
     borderTopColor: 'rgba(57,255,20,0.2)',
     paddingHorizontal: fp(3),
   },
-  footerPreviewText: { fontFamily: 'monospace', fontSize: fp(2.5), color: C.agedWhite, letterSpacing: 1 },
+  footerPreviewText: { fontFamily: B.font, fontSize: fp(2.5), color: C.agedWhite, letterSpacing: 1 },
   footerRow: { flexDirection: 'row', alignItems: 'center', gap: fp(1) },
-  dicaLabel: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(2.4), color: C.neonGreen, letterSpacing: 3 },
+  dicaLabel: { fontFamily: B.font, fontWeight: '900', fontSize: fp(2.4), color: C.neonGreen, letterSpacing: 3 },
   footerBolt: { color: C.neonGreen, fontSize: fp(2.5) },
-  comboMsg: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(2.5), color: C.warning, letterSpacing: 2 },
-  footerText: { fontFamily: 'monospace', fontSize: fp(1.9), color: C.textDim, textAlign: 'center', letterSpacing: 0.5, marginTop: fp(0.3) },
+  comboMsg: { fontFamily: B.font, fontWeight: '900', fontSize: fp(2.5), color: C.warning, letterSpacing: 2 },
+  footerText: { fontFamily: B.font, fontSize: fp(1.9), color: C.textDim, textAlign: 'center', letterSpacing: 0.5, marginTop: fp(0.3) },
   hopIcon: { fontSize: fp(3), opacity: 0.6, marginTop: fp(0.2) },
 
   /* overlay combo */
@@ -459,7 +460,7 @@ const styles = StyleSheet.create({
   },
   comboFire:  { fontSize: fp(10), lineHeight: fp(12) },
   comboTitle: {
-    fontFamily: 'monospace',
+    fontFamily: B.font,
     fontWeight: '900',
     fontSize: fp(13),
     color: C.warning,
@@ -469,7 +470,7 @@ const styles = StyleSheet.create({
     textShadowRadius: 20,
   },
   comboCount: {
-    fontFamily: 'monospace',
+    fontFamily: B.font,
     fontWeight: '900',
     fontSize: fp(18),
     color: C.neonGreen,
@@ -480,7 +481,7 @@ const styles = StyleSheet.create({
     lineHeight: fp(20),
   },
   comboBonus: {
-    fontFamily: 'monospace',
+    fontFamily: B.font,
     fontWeight: '900',
     fontSize: fp(5),
     color: C.black,

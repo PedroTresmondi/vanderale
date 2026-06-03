@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native'
 import { C } from '../theme'
+import { B } from '../brand'
 import { wp, hp, fp } from '../scale'
 import { Cadastro, Partida, Premio } from '../types'
 import { getPremios, decrementEstoque, saveResgate, getRanking, getResgates } from '../db/storage'
@@ -76,9 +77,9 @@ export default function PremiacaoScreen({ cadastro, partida, onPlayAgain, onHome
         {/* Logo — flex 12 */}
         <View style={s.logoSection}>
           <View style={s.logoWrapper}><View style={s.logoBox}>
-            <Text style={s.logoLine}>VAN</Text>
-            <Text style={s.logoLine}>DER</Text>
-            <Text style={s.logoLine}>ALE</Text>
+            {B.logoLines.map((line, i) => (
+              <Text key={i} style={s.logoLine}>{line}</Text>
+            ))}
           </View></View>
         </View>
 
@@ -157,7 +158,7 @@ export default function PremiacaoScreen({ cadastro, partida, onPlayAgain, onHome
           <Text style={s.shareMsg}>
             Tire uma foto com o seu brinde{'\n'}e marque a gente no Instagram!
           </Text>
-          <Text style={s.shareHandle}>@vanderale</Text>
+          <Text style={s.shareHandle}>{B.handleInstagram}</Text>
           <Text style={s.hopIcon}>🌿</Text>
         </View>
       </Animated.View>
@@ -173,7 +174,7 @@ export default function PremiacaoScreen({ cadastro, partida, onPlayAgain, onHome
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0d1408' },
+  root: { flex: 1, backgroundColor: B.bg },
 
   ticket: {
     flex: 1,
@@ -188,51 +189,51 @@ const s = StyleSheet.create({
   logoSection: { flex: 10, alignItems: 'center', justifyContent: 'center' },
   logoWrapper: { borderWidth: 3, borderColor: '#111', backgroundColor: '#e8e0d0', padding: 3 },
   logoBox: { borderWidth: 3, borderColor: '#111', paddingHorizontal: wp(4), paddingVertical: hp(0.3), alignItems: 'center' },
-  logoLine: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(5.5), color: '#111', letterSpacing: 4, lineHeight: fp(6.5) },
+  logoLine: { fontFamily: B.font, fontWeight: '900', fontSize: fp(5.5), color: '#111', letterSpacing: 4, lineHeight: fp(6.5) },
 
   /* parabéns */
   parabensSection: { flex: 11, alignItems: 'center', justifyContent: 'center' },
   parabensRow: { flexDirection: 'row', alignItems: 'center', gap: wp(2) },
   bolt: { color: C.neonGreen, fontSize: fp(3.5) },
-  parabensText: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(8), color: C.neonGreen, letterSpacing: 2, textShadowColor: 'rgba(57,255,20,0.4)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 },
-  incrivel: { fontFamily: 'monospace', fontWeight: '700', fontSize: fp(2.8), color: '#333', letterSpacing: 3, marginTop: hp(0.3) },
+  parabensText: { fontFamily: B.font, fontWeight: '900', fontSize: fp(8), color: C.neonGreen, letterSpacing: 2, textShadowColor: 'rgba(57,255,20,0.4)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 },
+  incrivel: { fontFamily: B.font, fontWeight: '700', fontSize: fp(2.8), color: '#333', letterSpacing: 3, marginTop: hp(0.3) },
 
   /* gift block = label + caixa, unificados */
   giftBlock: { flex: 26, marginHorizontal: wp(4), justifyContent: 'flex-start' },
   premioLabelRow: { flexDirection: 'row', alignItems: 'center', marginBottom: hp(0.6) },
   premioLine: { flex: 1, height: 1, backgroundColor: '#444' },
   premioLabelBox: { backgroundColor: C.neonGreen, paddingHorizontal: wp(3), paddingVertical: hp(0.5), marginHorizontal: wp(2) },
-  premioLabelTxt: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(2.2), color: '#111', letterSpacing: 2 },
+  premioLabelTxt: { fontFamily: B.font, fontWeight: '900', fontSize: fp(2.2), color: '#111', letterSpacing: 2 },
 
   /* gift */
   giftSection: { flex: 1, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#444', backgroundColor: '#f0ebe0', paddingVertical: hp(1) },
   giftEmoji: { fontSize: fp(9) },
-  giftName: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(3.5), color: '#111', textAlign: 'center', letterSpacing: 2, marginTop: hp(0.5) },
-  giftDesc: { fontFamily: 'monospace', fontSize: fp(2), color: '#555', textAlign: 'center', marginTop: hp(0.3), paddingHorizontal: wp(2) },
-  giftInstr: { fontFamily: 'monospace', fontSize: fp(1.8), color: '#777', textAlign: 'center', fontStyle: 'italic', marginTop: hp(0.4) },
-  loadingTxt: { color: '#888', fontFamily: 'monospace', fontSize: fp(2.2) },
+  giftName: { fontFamily: B.font, fontWeight: '900', fontSize: fp(3.5), color: '#111', textAlign: 'center', letterSpacing: 2, marginTop: hp(0.5) },
+  giftDesc: { fontFamily: B.font, fontSize: fp(2), color: '#555', textAlign: 'center', marginTop: hp(0.3), paddingHorizontal: wp(2) },
+  giftInstr: { fontFamily: B.font, fontSize: fp(1.8), color: '#777', textAlign: 'center', fontStyle: 'italic', marginTop: hp(0.4) },
+  loadingTxt: { color: '#888', fontFamily: B.font, fontSize: fp(2.2) },
 
   /* stats */
   statsRow: { flex: 13, flexDirection: 'row', marginHorizontal: wp(4), marginTop: hp(0.5), borderWidth: 2, borderColor: '#444' },
   statCell: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  statLbl: { fontFamily: 'monospace', fontSize: fp(1.8), color: '#555', textAlign: 'center', textTransform: 'uppercase', letterSpacing: 0.5 },
-  statVal: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(5.5), color: '#111', marginTop: hp(0.3) },
+  statLbl: { fontFamily: B.font, fontSize: fp(1.8), color: '#555', textAlign: 'center', textTransform: 'uppercase', letterSpacing: 0.5 },
+  statVal: { fontFamily: B.font, fontWeight: '900', fontSize: fp(5.5), color: '#111', marginTop: hp(0.3) },
   statDiv: { width: 1, backgroundColor: '#444', marginVertical: hp(1) },
 
   /* share */
   shareSection: { flex: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: wp(6) },
   shareHeaderRow: { flexDirection: 'row', alignItems: 'center', width: '100%', marginBottom: hp(0.8) },
   shareLine: { flex: 1, height: 1, backgroundColor: '#888' },
-  shareTitle: { fontFamily: 'monospace', fontWeight: '700', fontSize: fp(2), color: '#444', letterSpacing: 2, marginHorizontal: wp(2), textAlign: 'center', textTransform: 'uppercase' },
+  shareTitle: { fontFamily: B.font, fontWeight: '700', fontSize: fp(2), color: '#444', letterSpacing: 2, marginHorizontal: wp(2), textAlign: 'center', textTransform: 'uppercase' },
   shareEmoji: { fontSize: fp(5), marginBottom: hp(0.5) },
-  shareMsg: { fontFamily: 'monospace', fontSize: fp(2.2), color: '#555', textAlign: 'center', lineHeight: fp(3.5) },
-  shareHandle: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(3.5), color: C.neonGreen, letterSpacing: 2, marginTop: hp(0.6), textShadowColor: 'rgba(52,235,18,0.4)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 6 },
+  shareMsg: { fontFamily: B.font, fontSize: fp(2.2), color: '#555', textAlign: 'center', lineHeight: fp(3.5) },
+  shareHandle: { fontFamily: B.font, fontWeight: '900', fontSize: fp(3.5), color: C.neonGreen, letterSpacing: 2, marginTop: hp(0.6), textShadowColor: 'rgba(52,235,18,0.4)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 6 },
   hopIcon: { fontSize: fp(3), opacity: 0.5, marginTop: hp(0.5) },
 
   /* ações */
   actions: { flexDirection: 'row', padding: wp(4), gap: wp(3), paddingBottom: hp(1.5) },
   btnSec: { flex: 1, borderWidth: 2, borderColor: C.neonGreen, padding: hp(1.8), alignItems: 'center' },
-  btnSecTxt: { color: C.neonGreen, fontFamily: 'monospace', fontWeight: '900', fontSize: fp(2.2), letterSpacing: 2 },
+  btnSecTxt: { color: C.neonGreen, fontFamily: B.font, fontWeight: '900', fontSize: fp(2.2), letterSpacing: 2 },
   btnPri: { flex: 1, backgroundColor: C.neonGreen, padding: hp(1.8), alignItems: 'center' },
-  btnPriTxt: { color: C.black, fontFamily: 'monospace', fontWeight: '900', fontSize: fp(2.2), letterSpacing: 2 },
+  btnPriTxt: { color: C.black, fontFamily: B.font, fontWeight: '900', fontSize: fp(2.2), letterSpacing: 2 },
 })

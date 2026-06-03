@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native'
 import { C } from '../theme'
+import { B } from '../brand'
 import { wp, hp, fp } from '../scale'
 import VirtualKeyboard from '../components/VirtualKeyboard'
 import { getCadastroByTelefone } from '../db/storage'
@@ -78,9 +79,9 @@ export default function LoginScreen({ onExistingCadastro, onNewCadastro, onBack 
       {/* topo — logo + título: flex 4 */}
       <View style={s.wTop}>
         <View style={s.logoWrapper}><View style={s.logoBox}>
-          <Text style={s.logoLine}>VAN</Text>
-          <Text style={s.logoLine}>DER</Text>
-          <Text style={s.logoLine}>ALE</Text>
+          {B.logoLines.map((line, i) => (
+            <Text key={i} style={s.logoLine}>{line}</Text>
+          ))}
         </View></View>
         <Text style={s.titleTop}>JOGO DA</Text>
         <Text style={s.titleMain}>MEMÓRIA</Text>
@@ -122,48 +123,48 @@ export default function LoginScreen({ onExistingCadastro, onNewCadastro, onBack 
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0d1408' },
-  back: { color: C.neonGreen, fontFamily: 'monospace', fontSize: fp(2.4), letterSpacing: 2 },
+  root: { flex: 1, backgroundColor: B.bg },
+  back: { color: C.neonGreen, fontFamily: B.font, fontSize: fp(2.4), letterSpacing: 2 },
   backRow: { paddingHorizontal: wp(5), paddingTop: hp(1.5) },
 
   /* welcome — topo */
   wTop: { flex: 42, alignItems: 'center', justifyContent: 'center', paddingHorizontal: wp(6) },
   logoWrapper: { borderWidth: 3, borderColor: C.agedWhite, backgroundColor: C.agedWhite, padding: 4, marginBottom: hp(1) },
   logoBox: { borderWidth: 3, borderColor: '#111', paddingHorizontal: wp(3), paddingVertical: hp(0.2), alignItems: 'center' },
-  logoLine: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(5.5), color: '#111', letterSpacing: 3, lineHeight: fp(6.5) },
-  titleTop:  { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(6), color: C.neonGreen, letterSpacing: 6, textShadowColor: C.neonGreen, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 },
-  titleMain: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(9.5), color: C.neonGreen, letterSpacing: 3, textShadowColor: C.neonGreen, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 12 },
-  titleSub:  { fontFamily: 'monospace', fontSize: fp(2), color: C.agedWhite, letterSpacing: 0.5, marginBottom: hp(1), textAlign: 'center' },
+  logoLine: { fontFamily: B.font, fontWeight: '900', fontSize: fp(5.5), color: '#111', letterSpacing: 3, lineHeight: fp(6.5) },
+  titleTop:  { fontFamily: B.font, fontWeight: '900', fontSize: fp(6), color: C.neonGreen, letterSpacing: 6, textShadowColor: C.neonGreen, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 },
+  titleMain: { fontFamily: B.font, fontWeight: '900', fontSize: fp(9.5), color: C.neonGreen, letterSpacing: 3, textShadowColor: C.neonGreen, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 12 },
+  titleSub:  { fontFamily: B.font, fontSize: fp(2), color: C.agedWhite, letterSpacing: 0.5, marginBottom: hp(1), textAlign: 'center' },
   ctaBorder: { borderWidth: 1, borderColor: C.neonGreen, paddingVertical: hp(0.8), paddingHorizontal: wp(4), marginBottom: hp(0.5), alignSelf: 'stretch' },
-  ctaText:   { fontFamily: 'monospace', fontWeight: '700', fontSize: fp(2), color: C.agedWhite, letterSpacing: 0.5, textAlign: 'center' },
+  ctaText:   { fontFamily: B.font, fontWeight: '700', fontSize: fp(2), color: C.agedWhite, letterSpacing: 0.5, textAlign: 'center' },
   hopIcon:   { fontSize: fp(3), opacity: 0.7, marginTop: hp(0.5) },
 
   /* welcome — meio */
   wMid: { flex: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: wp(6) },
   bemVindoRow: { flexDirection: 'row', alignItems: 'center', gap: wp(2), marginBottom: hp(0.8) },
   bolt: { color: C.neonGreen, fontSize: fp(3) },
-  bemVindo: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(6), color: C.agedWhite, letterSpacing: 3 },
-  bemSub: { fontFamily: 'monospace', fontSize: fp(2.5), color: C.agedWhite, textAlign: 'center', lineHeight: fp(4), marginBottom: hp(2) },
+  bemVindo: { fontFamily: B.font, fontWeight: '900', fontSize: fp(6), color: C.agedWhite, letterSpacing: 3 },
+  bemSub: { fontFamily: B.font, fontSize: fp(2.5), color: C.agedWhite, textAlign: 'center', lineHeight: fp(4), marginBottom: hp(2) },
   hl: { color: C.neonGreen, fontWeight: '900' },
   actionBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.agedWhite, borderWidth: 2, borderColor: C.neonGreen, paddingVertical: hp(1.8), paddingHorizontal: wp(5), marginBottom: hp(1.5), width: '100%' },
   actionIcon: { fontSize: fp(3.5), marginRight: wp(4), color: '#111' },
-  actionText: { flex: 1, fontFamily: 'monospace', fontWeight: '900', fontSize: fp(3.2), color: '#111', letterSpacing: 2 },
+  actionText: { flex: 1, fontFamily: B.font, fontWeight: '900', fontSize: fp(3.2), color: '#111', letterSpacing: 2 },
   actionBolt: { color: C.neonGreen, fontSize: fp(3) },
 
   /* welcome — rodapé */
   wFooter: { flex: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: wp(1.5), paddingHorizontal: wp(4), borderTopWidth: 1, borderTopColor: C.neonGreen, backgroundColor: 'rgba(57,255,20,0.06)' },
-  footerTitle: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(2.3), color: C.agedWhite, letterSpacing: 1, flexShrink: 1, textAlign: 'center' },
+  footerTitle: { fontFamily: B.font, fontWeight: '900', fontSize: fp(2.3), color: C.agedWhite, letterSpacing: 1, flexShrink: 1, textAlign: 'center' },
 
   /* phone entry */
   phoneTop: { flex: 1, justifyContent: 'center', paddingHorizontal: wp(8), paddingBottom: hp(1) },
-  phoneTitle: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(5), color: C.neonGreen, letterSpacing: 5, textAlign: 'center', marginTop: hp(2) },
-  phoneSub: { fontFamily: 'monospace', fontSize: fp(2.2), color: C.agedWhite, textAlign: 'center', marginTop: hp(0.5) },
+  phoneTitle: { fontFamily: B.font, fontWeight: '900', fontSize: fp(5), color: C.neonGreen, letterSpacing: 5, textAlign: 'center', marginTop: hp(2) },
+  phoneSub: { fontFamily: B.font, fontSize: fp(2.2), color: C.agedWhite, textAlign: 'center', marginTop: hp(0.5) },
   phoneInputBox: { borderBottomWidth: 2, borderBottomColor: C.neonGreen, paddingVertical: hp(1.2), marginTop: hp(2) },
-  phoneInput: { fontFamily: 'monospace', fontSize: fp(5.5), color: C.agedWhite, letterSpacing: 4, textAlign: 'center' },
+  phoneInput: { fontFamily: B.font, fontSize: fp(5.5), color: C.agedWhite, letterSpacing: 4, textAlign: 'center' },
   placeholder: { color: C.textDim, fontSize: fp(3.5) },
-  error: { color: C.danger, fontFamily: 'monospace', fontSize: fp(2), textAlign: 'center', marginTop: hp(0.5) },
+  error: { color: C.danger, fontFamily: B.font, fontSize: fp(2), textAlign: 'center', marginTop: hp(0.5) },
   kbWrap: {},
   confirmBtn: { backgroundColor: C.neonGreen, margin: wp(6), padding: hp(2), alignItems: 'center' },
   btnDis: { opacity: 0.35 },
-  confirmTxt: { color: C.black, fontFamily: 'monospace', fontWeight: '900', fontSize: fp(3), letterSpacing: 4 },
+  confirmTxt: { color: C.black, fontFamily: B.font, fontWeight: '900', fontSize: fp(3), letterSpacing: 4 },
 })
