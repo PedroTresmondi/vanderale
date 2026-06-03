@@ -11,6 +11,25 @@ const KEYS = {
   CONFIG:    'vanderale:config',
 }
 
+// ─── Utilitário de data/hora local (sem internet — usa relógio do sistema) ───
+export function dataHoraLocal(date: Date = new Date()): string {
+  const d = date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  const t = date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  return `${d} - ${t}`
+}
+
+export function dataParaArquivo(date: Date = new Date()): string {
+  // formato seguro para nomes de arquivo: 2026-06-08_14-30
+  const iso = date.toISOString()           // "2026-06-08T14:30:00.000Z"
+  const local = new Date(iso)
+  const yy = local.getFullYear()
+  const mm = String(local.getMonth() + 1).padStart(2, '0')
+  const dd = String(local.getDate()).padStart(2, '0')
+  const hh = String(local.getHours()).padStart(2, '0')
+  const mi = String(local.getMinutes()).padStart(2, '0')
+  return `${yy}-${mm}-${dd}_${hh}-${mi}`
+}
+
 // ─── Defaults ────────────────────────────────────────────────────────────────
 export const DEFAULT_CONFIG: Configuracao = {
   pontosPorPar: 100,
@@ -60,10 +79,11 @@ export async function getSessaoAtiva(): Promise<Sessao> {
   const sessoes = await getSessoes()
   const ativa = sessoes.find(s => !s.dataFim)
   if (ativa) return ativa
+  const agora = new Date()
   const nova: Sessao = {
-    id: Date.now().toString(),
-    nome: `Ranking ${new Date().toLocaleDateString('pt-BR')}`,
-    dataInicio: new Date().toISOString(),
+    id: String(agora.getTime()),
+    nome: `Ranking ${dataHoraLocal(agora)}`,
+    dataInicio: agora.toISOString(),
   }
   await AsyncStorage.setItem(KEYS.SESSOES, JSON.stringify([...sessoes, nova]))
   return nova
@@ -72,12 +92,12 @@ export async function getSessaoAtiva(): Promise<Sessao> {
 /** Fecha a sessão ativa e abre uma nova. Retorna a nova sessão. */
 export async function novaSessao(nome?: string): Promise<Sessao> {
   const sessoes = await getSessoes()
-  const agora = new Date().toISOString()
-  const fechadas = sessoes.map(s => s.dataFim ? s : { ...s, dataFim: agora })
+  const agora = new Date()
+  const fechadas = sessoes.map(s => s.dataFim ? s : { ...s, dataFim: agora.toISOString() })
   const nova: Sessao = {
-    id: Date.now().toString(),
-    nome: nome ?? `Ranking ${new Date().toLocaleDateString('pt-BR')}`,
-    dataInicio: agora,
+    id: String(agora.getTime()),
+    nome: nome ?? `Ranking ${dataHoraLocal(agora)}`,
+    dataInicio: agora.toISOString(),
   }
   await AsyncStorage.setItem(KEYS.SESSOES, JSON.stringify([...fechadas, nova]))
   return nova

@@ -10,6 +10,7 @@ import {
   getConfig, saveConfig, exportCSV, getResgates,
   saveCadastro, savePartida, saveResgate,
   getSessoes, getSessaoAtiva, novaSessao, getRankingDaSessao,
+  dataHoraLocal, dataParaArquivo,
 } from '../db/storage'
 import { Cadastro, Partida, Premio, Configuracao, Resgate, Sessao } from '../types'
 
@@ -66,6 +67,12 @@ function PinScreen({ onUnlock, onCancel }: { onUnlock: () => void; onCancel: () 
 export default function DashboardScreen({ onClose }: Props) {
   const [unlocked, setUnlocked] = useState(false)
   const [tab, setTab] = useState<Tab>('ranking')
+  const [horaAtual, setHoraAtual] = useState(() => dataHoraLocal())
+
+  useEffect(() => {
+    const iv = setInterval(() => setHoraAtual(dataHoraLocal()), 10000)
+    return () => clearInterval(iv)
+  }, [])
   const [partidas, setPartidas] = useState<(ReturnType<typeof getPartidasComCadastro> extends Promise<infer T> ? T : never)>([])
   const [premios,  setPremios]  = useState<Premio[]>([])
   const [resgates, setResgates] = useState<Resgate[]>([])
@@ -172,11 +179,12 @@ export default function DashboardScreen({ onClose }: Props) {
     setSessaoVista(sessaoId)
   }
 
-  const handleExportCadastros = async () => downloadJSON('cadastros.json', await getCadastros())
-  const handleExportPartidas  = async () => downloadJSON('partidas.json',  await getPartidasComCadastro())
-  const handleExportResgates  = async () => downloadJSON('resgates.json',  await getResgates())
-  const handleExportPremios   = async () => downloadJSON('premios.json',   await getPremios())
-  const handleExportConfig    = async () => downloadJSON('config.json',    await getConfig())
+  const stamp = () => dataParaArquivo()
+  const handleExportCadastros = async () => downloadJSON(`cadastros_${stamp()}.json`, await getCadastros())
+  const handleExportPartidas  = async () => downloadJSON(`partidas_${stamp()}.json`,  await getPartidasComCadastro())
+  const handleExportResgates  = async () => downloadJSON(`resgates_${stamp()}.json`,  await getResgates())
+  const handleExportPremios   = async () => downloadJSON(`premios_${stamp()}.json`,   await getPremios())
+  const handleExportConfig    = async () => downloadJSON(`config_${stamp()}.json`,    await getConfig())
 
   const handleImportCadastros = () => importJSON(async data => {
     for (const c of data as Cadastro[]) await saveCadastro(c)
@@ -203,6 +211,7 @@ export default function DashboardScreen({ onClose }: Props) {
     <View style={styles.container}>
       <View style={styles.topBar}>
         <Text style={styles.topTitle}>DASHBOARD</Text>
+        <Text style={styles.topClock}>🕐 {horaAtual}</Text>
         <TouchableOpacity onPress={onClose}>
           <Text style={styles.closeBtn}>✕ FECHAR</Text>
         </TouchableOpacity>
@@ -588,6 +597,7 @@ const styles = StyleSheet.create({
     borderBottomColor: C.darkGray,
   },
   topTitle: { color: C.neonGreen, fontFamily: 'monospace', fontWeight: '900', fontSize: 18, letterSpacing: 6 },
+  topClock: { color: C.textDim, fontFamily: 'monospace', fontSize: 11, letterSpacing: 1, flex: 1, textAlign: 'center' },
   closeBtn: { color: C.textDim, fontFamily: 'monospace', fontSize: 13, letterSpacing: 2 },
 
   tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: C.darkGray },
