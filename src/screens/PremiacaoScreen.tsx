@@ -3,13 +3,14 @@ import { View, Text, TouchableOpacity, StyleSheet, Animated, Linking } from 'rea
 import { C } from '../theme'
 import { wp, hp, fp } from '../scale'
 import { Cadastro, Partida, Premio } from '../types'
-import { getPremios, decrementEstoque, saveResgate, getRanking } from '../db/storage'
+import { getPremios, decrementEstoque, saveResgate, getRanking, getResgates } from '../db/storage'
 
 type Props = { cadastro: Cadastro; partida: Partida; onPlayAgain: () => void; onHome: () => void }
 
 export default function PremiacaoScreen({ cadastro, partida, onPlayAgain, onHome }: Props) {
   const [premio, setPremio] = useState<Premio | null>(null)
   const [semEstoque, setSemEstoque] = useState(false)
+  const [jaParticipou, setJaParticipou] = useState(false)   // jogador já resgatou prêmio antes
   const [ranking, setRanking] = useState(0)
   const [loading, setLoading] = useState(true)
 
@@ -19,35 +20,45 @@ export default function PremiacaoScreen({ cadastro, partida, onPlayAgain, onHome
   useEffect(() => { loadData() }, [])
 
   const loadData = async () => {
-    // ranking: posição da partida atual entre todas as melhores pontuações
+    // ranking: melhor posição do jogador entre todas as pontuações
     const top = await getRanking(9999)
     const pos = top.findIndex(p => p.cadastroId === cadastro.id)
     setRanking(pos >= 0 ? pos + 1 : top.length + 1)
 
-    const premios = await getPremios()
-    const match = premios
-      .sort((a, b) => b.faixaMin - a.faixaMin)
-      .find(p => partida.pontuacao >= p.faixaMin && partida.pontuacao <= p.faixaMax)
+    // verifica se já resgatou prêmio em partida anterior
+    const resgates = await getResgates()
+    const jaResgatou = resgates.some(r => r.cadastroId === cadastro.id)
 
-    if (match) {
-      if (match.estoque > 0) {
-        await decrementEstoque(match.id)
-        setPremio(match)
-        // registra resgate
-        await saveResgate({
-          id: Date.now().toString(),
-          cadastroId: cadastro.id,
-          partidaId: partida.id,
-          premioId: match.id,
-          premioNome: match.nome,
-          pontuacao: partida.pontuacao,
-          data: new Date().toISOString(),
-          status: 'pendente',
-        })
-      } else {
-        setSemEstoque(true)
+    if (jaResgatou) {
+      // jogador retornou — pode melhorar ranking mas não ganha novo prêmio
+      setJaParticipou(true)
+    } else {
+      // primeira vez — verifica e concede prêmio normalmente
+      const premios = await getPremios()
+      const match = premios
+        .sort((a, b) => b.faixaMin - a.faixaMin)
+        .find(p => partida.pontuacao >= p.faixaMin && partida.pontuacao <= p.faixaMax)
+
+      if (match) {
+        if (match.estoque > 0) {
+          await decrementEstoque(match.id)
+          setPremio(match)
+          await saveResgate({
+            id: Date.now().toString(),
+            cadastroId: cadastro.id,
+            partidaId: partida.id,
+            premioId: match.id,
+            premioNome: match.nome,
+            pontuacao: partida.pontuacao,
+            data: new Date().toISOString(),
+            status: 'pendente',
+          })
+        } else {
+          setSemEstoque(true)
+        }
       }
     }
+
     setLoading(false)
     Animated.parallel([
       Animated.timing(fadeAnim,  { toValue: 1, duration: 500, useNativeDriver: false }),
@@ -93,6 +104,13 @@ export default function PremiacaoScreen({ cadastro, partida, onPlayAgain, onHome
           <View style={s.giftSection}>
             {loading ? (
               <Text style={s.loadingTxt}>Calculando...</Text>
+            ) : jaParticipou ? (
+              <>
+                <Text style={s.giftEmoji}>🏅</Text>
+                <Text style={s.giftName}>RANKING ATUALIZADO!</Text>
+                <Text style={s.giftDesc}>Você já resgatou seu prêmio anteriormente.</Text>
+                <Text style={s.giftInstr}>Sua melhor pontuação conta no ranking geral</Text>
+              </>
             ) : premio ? (
               <>
                 <Text style={s.giftEmoji}>🎁</Text>
