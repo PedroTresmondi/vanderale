@@ -151,9 +151,52 @@ export default function DashboardScreen({ onClose }: Props) {
 
         {tab === 'premios' && (
           <>
-            <Text style={styles.sectionTitle}>FAIXAS DE PRÊMIOS</Text>
+            {/* cabeçalho com botão + */}
+            <View style={styles.premiosHeader}>
+              <Text style={styles.sectionTitle}>FAIXAS DE PRÊMIOS</Text>
+              <TouchableOpacity
+                style={styles.addBtn}
+                onPress={() => {
+                  const novo = {
+                    id: Date.now().toString(),
+                    nome: 'Novo Prêmio',
+                    descricao: 'Descrição do prêmio',
+                    faixaMin: 0,
+                    faixaMax: 9999,
+                    estoque: 10,
+                  }
+                  setPremios([...premios, novo])
+                }}
+              >
+                <Text style={styles.addBtnText}>＋ ADICIONAR</Text>
+              </TouchableOpacity>
+            </View>
+
             {premios.map((pr, i) => (
               <View key={pr.id} style={styles.premioRow}>
+                {/* header do card: número + botão excluir */}
+                <View style={styles.premioCardHeader}>
+                  <Text style={styles.premioCardNum}>PRÊMIO {i + 1}</Text>
+                  <TouchableOpacity
+                    style={styles.deleteBtn}
+                    onPress={() => {
+                      Alert.alert(
+                        'Excluir prêmio',
+                        `Remover "${pr.nome}"?`,
+                        [
+                          { text: 'Cancelar', style: 'cancel' },
+                          {
+                            text: 'Excluir', style: 'destructive',
+                            onPress: () => setPremios(premios.filter((_, idx) => idx !== i)),
+                          },
+                        ]
+                      )
+                    }}
+                  >
+                    <Text style={styles.deleteBtnText}>✕ EXCLUIR</Text>
+                  </TouchableOpacity>
+                </View>
+
                 <View style={styles.premioInputRow}>
                   <Text style={styles.premioLabel}>NOME</Text>
                   <TextInput
@@ -213,6 +256,11 @@ export default function DashboardScreen({ onClose }: Props) {
                 </View>
               </View>
             ))}
+
+            {premios.length === 0 && (
+              <Text style={styles.emptyText}>Nenhum prêmio cadastrado. Clique em + ADICIONAR.</Text>
+            )}
+
             <TouchableOpacity style={styles.saveBtn} onPress={handleSavePremios}>
               <Text style={styles.saveBtnText}>SALVAR PRÊMIOS</Text>
             </TouchableOpacity>
@@ -333,8 +381,60 @@ const styles = StyleSheet.create({
   rankSub: { color: C.textDim, fontFamily: 'monospace', fontSize: 10, marginTop: 2 },
   rankScore: { color: C.neonGreen, fontFamily: 'monospace', fontWeight: '900', fontSize: 16 },
 
+  /* header da seção prêmios */
+  premiosHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  addBtn: {
+    backgroundColor: C.neonGreen,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 2,
+  },
+  addBtnText: {
+    color: C.black,
+    fontFamily: 'monospace',
+    fontWeight: '900',
+    fontSize: 13,
+    letterSpacing: 1,
+  },
+
+  /* card de prêmio */
   premioRow: {
     borderWidth: 1, borderColor: C.darkGray, padding: 16, marginBottom: 16,
+  },
+  premioCardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: C.darkGray,
+  },
+  premioCardNum: {
+    color: C.neonGreen,
+    fontFamily: 'monospace',
+    fontWeight: '900',
+    fontSize: 11,
+    letterSpacing: 3,
+  },
+  deleteBtn: {
+    borderWidth: 1,
+    borderColor: C.danger,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 2,
+  },
+  deleteBtnText: {
+    color: C.danger,
+    fontFamily: 'monospace',
+    fontWeight: '700',
+    fontSize: 11,
+    letterSpacing: 1,
   },
   premioInputRow: { marginBottom: 10 },
   premioLabel: { color: C.textDim, fontFamily: 'monospace', fontSize: 10, letterSpacing: 2, marginBottom: 4 },
