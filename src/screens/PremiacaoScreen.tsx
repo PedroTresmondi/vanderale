@@ -64,34 +64,36 @@ export default function PremiacaoScreen({ player, onPlayAgain, onHome }: Props) 
           <Text style={s.incrivel}>VOCÊ É INCRÍVEL!</Text>
         </View>
 
-        {/* Label SEU PRÊMIO */}
-        <View style={s.premioLabelRow}>
-          <View style={s.premioLine} />
-          <View style={s.premioLabelBox}><Text style={s.premioLabelTxt}>SEU PRÊMIO</Text></View>
-          <View style={s.premioLine} />
+        {/* Gift + label — bloco unificado flex 22 */}
+        <View style={s.giftBlock}>
+          {/* label SEU PRÊMIO */}
+          <View style={s.premioLabelRow}>
+            <View style={s.premioLine} />
+            <View style={s.premioLabelBox}><Text style={s.premioLabelTxt}>SEU PRÊMIO</Text></View>
+            <View style={s.premioLine} />
+          </View>
+          {/* caixa do prêmio */}
+          <View style={s.giftSection}>
+            {loading ? (
+              <Text style={s.loadingTxt}>Calculando...</Text>
+            ) : premio ? (
+              <>
+                <Text style={s.giftEmoji}>🎁</Text>
+                <Text style={s.giftName}>{premio.nome}</Text>
+                <Text style={s.giftDesc}>{premio.descricao}</Text>
+                <Text style={s.giftInstr}>Apresente esta tela ao atendente</Text>
+              </>
+            ) : (
+              <>
+                <Text style={s.giftEmoji}>{semEstoque ? '😅' : '💪'}</Text>
+                <Text style={s.giftName}>{semEstoque ? 'Estoque esgotado!' : 'Boa tentativa!'}</Text>
+                <Text style={s.giftDesc}>{semEstoque ? 'Todos os prêmios foram distribuídos' : 'Continue jogando para ganhar!'}</Text>
+              </>
+            )}
+          </View>
         </View>
 
-        {/* Gift — flex 1 (cresce) */}
-        <View style={s.giftSection}>
-          {loading ? (
-            <Text style={s.loadingTxt}>Calculando...</Text>
-          ) : premio ? (
-            <>
-              <Text style={s.giftEmoji}>🎁</Text>
-              <Text style={s.giftName}>{premio.nome}</Text>
-              <Text style={s.giftDesc}>{premio.descricao}</Text>
-              <Text style={s.giftInstr}>Apresente esta tela ao atendente</Text>
-            </>
-          ) : (
-            <>
-              <Text style={s.giftEmoji}>{semEstoque ? '😅' : '💪'}</Text>
-              <Text style={s.giftName}>{semEstoque ? 'Estoque esgotado!' : 'Boa tentativa!'}</Text>
-              <Text style={s.giftDesc}>{semEstoque ? 'Todos os prêmios foram distribuídos' : 'Continue jogando para ganhar!'}</Text>
-            </>
-          )}
-        </View>
-
-        {/* Stats — flex 16 */}
+        {/* Stats — flex 14 */}
         <View style={s.statsRow}>
           <View style={s.statCell}>
             <Text style={s.statLbl}>SUA{'\n'}PONTUAÇÃO</Text>
@@ -155,41 +157,42 @@ const s = StyleSheet.create({
   },
 
   /* logo */
-  logoSection: { flex: 12, alignItems: 'center', justifyContent: 'center' },
+  logoSection: { flex: 10, alignItems: 'center', justifyContent: 'center' },
   logoWrapper: { borderWidth: 3, borderColor: '#111', backgroundColor: '#e8e0d0', padding: 3 },
   logoBox: { borderWidth: 3, borderColor: '#111', paddingHorizontal: wp(4), paddingVertical: hp(0.3), alignItems: 'center' },
   logoLine: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(5.5), color: '#111', letterSpacing: 4, lineHeight: fp(6.5) },
 
   /* parabéns */
-  parabensSection: { flex: 14, alignItems: 'center', justifyContent: 'center' },
+  parabensSection: { flex: 11, alignItems: 'center', justifyContent: 'center' },
   parabensRow: { flexDirection: 'row', alignItems: 'center', gap: wp(2) },
   bolt: { color: C.neonGreen, fontSize: fp(3.5) },
   parabensText: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(8), color: C.neonGreen, letterSpacing: 2, textShadowColor: 'rgba(57,255,20,0.4)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 },
   incrivel: { fontFamily: 'monospace', fontWeight: '700', fontSize: fp(2.8), color: '#333', letterSpacing: 3, marginTop: hp(0.3) },
 
-  /* label SEU PRÊMIO */
-  premioLabelRow: { flexDirection: 'row', alignItems: 'center', marginHorizontal: wp(6), marginBottom: hp(0.5) },
+  /* gift block = label + caixa, unificados */
+  giftBlock: { flex: 26, marginHorizontal: wp(4), justifyContent: 'flex-start' },
+  premioLabelRow: { flexDirection: 'row', alignItems: 'center', marginBottom: hp(0.6) },
   premioLine: { flex: 1, height: 1, backgroundColor: '#444' },
   premioLabelBox: { backgroundColor: C.neonGreen, paddingHorizontal: wp(3), paddingVertical: hp(0.5), marginHorizontal: wp(2) },
   premioLabelTxt: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(2.2), color: '#111', letterSpacing: 2 },
 
   /* gift */
-  giftSection: { flex: 1, alignItems: 'center', justifyContent: 'center', marginHorizontal: wp(6), borderWidth: 2, borderColor: '#444', backgroundColor: '#f0ebe0', paddingVertical: hp(0.8) },
-  giftEmoji: { fontSize: fp(10) },
+  giftSection: { flex: 1, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#444', backgroundColor: '#f0ebe0', paddingVertical: hp(1) },
+  giftEmoji: { fontSize: fp(9) },
   giftName: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(3.5), color: '#111', textAlign: 'center', letterSpacing: 2, marginTop: hp(0.5) },
-  giftDesc: { fontFamily: 'monospace', fontSize: fp(2), color: '#555', textAlign: 'center', marginTop: hp(0.3) },
-  giftInstr: { fontFamily: 'monospace', fontSize: fp(1.8), color: '#777', textAlign: 'center', fontStyle: 'italic', marginTop: hp(0.3) },
+  giftDesc: { fontFamily: 'monospace', fontSize: fp(2), color: '#555', textAlign: 'center', marginTop: hp(0.3), paddingHorizontal: wp(2) },
+  giftInstr: { fontFamily: 'monospace', fontSize: fp(1.8), color: '#777', textAlign: 'center', fontStyle: 'italic', marginTop: hp(0.4) },
   loadingTxt: { color: '#888', fontFamily: 'monospace', fontSize: fp(2.2) },
 
   /* stats */
-  statsRow: { flex: 16, flexDirection: 'row', marginHorizontal: wp(4), marginTop: hp(0.5), borderWidth: 2, borderColor: '#444' },
+  statsRow: { flex: 13, flexDirection: 'row', marginHorizontal: wp(4), marginTop: hp(0.5), borderWidth: 2, borderColor: '#444' },
   statCell: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   statLbl: { fontFamily: 'monospace', fontSize: fp(1.8), color: '#555', textAlign: 'center', textTransform: 'uppercase', letterSpacing: 0.5 },
   statVal: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(5.5), color: '#111', marginTop: hp(0.3) },
   statDiv: { width: 1, backgroundColor: '#444', marginVertical: hp(1) },
 
   /* share */
-  shareSection: { flex: 14, alignItems: 'center', justifyContent: 'center' },
+  shareSection: { flex: 10, alignItems: 'center', justifyContent: 'center' },
   shareHeaderRow: { flexDirection: 'row', alignItems: 'center', width: '88%', marginBottom: hp(1) },
   shareLine: { flex: 1, height: 1, backgroundColor: '#888' },
   shareTitle: { fontFamily: 'monospace', fontWeight: '700', fontSize: fp(1.8), color: '#444', letterSpacing: 1, marginHorizontal: wp(2), textAlign: 'center', textTransform: 'uppercase' },
