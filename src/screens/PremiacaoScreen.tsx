@@ -168,9 +168,6 @@ export default function PremiacaoScreen({ cadastro, partida, onPlayAgain, onHome
 
       {/* ── AÇÕES ─────────────────────────────────────── flex: 0 */}
       <View style={s.actions}>
-        <TouchableOpacity style={s.btnSec} onPress={onPlayAgain}>
-          <Text style={s.btnSecTxt}>JOGAR DE NOVO</Text>
-        </TouchableOpacity>
         <TouchableOpacity style={s.btnPri} onPress={onHome}>
           <Text style={s.btnPriTxt}>INÍCIO</Text>
         </TouchableOpacity>
