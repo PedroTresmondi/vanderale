@@ -28,9 +28,13 @@ export default function CadastroScreen({ telefone, onComplete, onBack }: Props) 
 
   return (
     <View style={s.root}>
-      {/* topo fixo */}
+      {/* back sempre no topo */}
+      <TouchableOpacity style={{ paddingHorizontal: wp(8), paddingTop: hp(1.5) }} onPress={onBack}>
+        <Text style={s.back}>← VOLTAR</Text>
+      </TouchableOpacity>
+
+      {/* conteúdo centralizado */}
       <View style={s.top}>
-        <TouchableOpacity onPress={onBack}><Text style={s.back}>← VOLTAR</Text></TouchableOpacity>
         <Text style={s.title}>CADASTRO</Text>
         <Text style={s.sub}>Como devemos te chamar?</Text>
         <Text style={s.phone}>{telefone}</Text>
@@ -43,25 +47,23 @@ export default function CadastroScreen({ telefone, onComplete, onBack }: Props) 
         {error ? <Text style={s.error}>{error}</Text> : null}
       </View>
 
-      {/* teclado — ocupa o espaço restante */}
-      <View style={s.kbWrap}>
+      {/* teclado + botão juntos na base */}
+      <View>
         <VirtualKeyboard value={nome} onChange={setNome} maxLength={40} mode="alpha" />
+        <TouchableOpacity
+          style={[s.confirmBtn, (loading || nome.trim().length < 2) && s.btnDis]}
+          onPress={go} disabled={loading || nome.trim().length < 2}
+        >
+          {loading ? <ActivityIndicator color={C.black} /> : <Text style={s.confirmTxt}>JOGAR! →</Text>}
+        </TouchableOpacity>
       </View>
-
-      {/* botão */}
-      <TouchableOpacity
-        style={[s.confirmBtn, (loading || nome.trim().length < 2) && s.btnDis]}
-        onPress={go} disabled={loading || nome.trim().length < 2}
-      >
-        {loading ? <ActivityIndicator color={C.black} /> : <Text style={s.confirmTxt}>JOGAR! →</Text>}
-      </TouchableOpacity>
     </View>
   )
 }
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#0d1408' },
-  top: { paddingHorizontal: wp(8), paddingTop: hp(1.5) },
+  top: { flex: 1, justifyContent: 'center', paddingHorizontal: wp(8) },
   back: { color: C.neonGreen, fontFamily: 'monospace', fontSize: fp(2.4), letterSpacing: 2, marginBottom: hp(1) },
   title: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(5), color: C.neonGreen, letterSpacing: 6, textAlign: 'center' },
   sub: { fontFamily: 'monospace', fontSize: fp(2.2), color: C.agedWhite, textAlign: 'center', marginTop: hp(0.5) },
@@ -71,7 +73,7 @@ const s = StyleSheet.create({
   input: { fontFamily: 'monospace', fontSize: fp(4.5), color: C.agedWhite, letterSpacing: 2, textAlign: 'center', fontWeight: '700' },
   placeholder: { color: C.textDim, fontSize: fp(3), fontWeight: '400' },
   error: { color: C.danger, fontFamily: 'monospace', fontSize: fp(2), textAlign: 'center', marginTop: hp(0.5) },
-  kbWrap: { flex: 1, justifyContent: 'flex-end' },
+  kbWrap: { flex: 0 },
   confirmBtn: { backgroundColor: C.neonGreen, margin: wp(6), padding: hp(2), alignItems: 'center' },
   btnDis: { opacity: 0.35 },
   confirmTxt: { color: C.black, fontFamily: 'monospace', fontWeight: '900', fontSize: fp(3), letterSpacing: 4 },

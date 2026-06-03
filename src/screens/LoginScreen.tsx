@@ -28,9 +28,13 @@ function PhoneEntry({ onConfirm, onBack }: { onConfirm: (t: string) => void; onB
 
   return (
     <View style={s.root}>
-      {/* topo */}
+      {/* back sempre no topo */}
+      <TouchableOpacity style={s.backRow} onPress={onBack}>
+        <Text style={s.back}>← VOLTAR</Text>
+      </TouchableOpacity>
+
+      {/* conteúdo centralizado no espaço disponível */}
       <View style={s.phoneTop}>
-        <TouchableOpacity onPress={onBack}><Text style={s.back}>← VOLTAR</Text></TouchableOpacity>
         <Text style={s.phoneTitle}>SEU TELEFONE</Text>
         <Text style={s.phoneSub}>Digite para identificar seu cadastro</Text>
         <View style={s.phoneInputBox}>
@@ -40,17 +44,17 @@ function PhoneEntry({ onConfirm, onBack }: { onConfirm: (t: string) => void; onB
         </View>
         {error ? <Text style={s.error}>{error}</Text> : null}
       </View>
-      {/* teclado — flex: 1 */}
-      <View style={s.kbWrap}>
+
+      {/* teclado + botão juntos na base */}
+      <View>
         <VirtualKeyboard value={tel} onChange={setTel} maxLength={11} mode="numeric" />
+        <TouchableOpacity
+          style={[s.confirmBtn, (loading || tel.length < 8) && s.btnDis]}
+          onPress={go} disabled={loading || tel.length < 8}
+        >
+          {loading ? <ActivityIndicator color={C.black} /> : <Text style={s.confirmTxt}>ENTRAR →</Text>}
+        </TouchableOpacity>
       </View>
-      {/* botão */}
-      <TouchableOpacity
-        style={[s.confirmBtn, (loading || tel.length < 8) && s.btnDis]}
-        onPress={go} disabled={loading || tel.length < 8}
-      >
-        {loading ? <ActivityIndicator color={C.black} /> : <Text style={s.confirmTxt}>ENTRAR →</Text>}
-      </TouchableOpacity>
     </View>
   )
 }
@@ -152,14 +156,14 @@ const s = StyleSheet.create({
   footerTitle: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(2.5), color: C.agedWhite, letterSpacing: 3 },
 
   /* phone entry */
-  phoneTop: { flex: 0, paddingHorizontal: wp(8), paddingBottom: hp(1) },
+  phoneTop: { flex: 1, justifyContent: 'center', paddingHorizontal: wp(8), paddingBottom: hp(1) },
   phoneTitle: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(5), color: C.neonGreen, letterSpacing: 5, textAlign: 'center', marginTop: hp(2) },
   phoneSub: { fontFamily: 'monospace', fontSize: fp(2.2), color: C.agedWhite, textAlign: 'center', marginTop: hp(0.5) },
   phoneInputBox: { borderBottomWidth: 2, borderBottomColor: C.neonGreen, paddingVertical: hp(1.2), marginTop: hp(2) },
   phoneInput: { fontFamily: 'monospace', fontSize: fp(5.5), color: C.agedWhite, letterSpacing: 4, textAlign: 'center' },
   placeholder: { color: C.textDim, fontSize: fp(3.5) },
   error: { color: C.danger, fontFamily: 'monospace', fontSize: fp(2), textAlign: 'center', marginTop: hp(0.5) },
-  kbWrap: { flex: 1, justifyContent: 'flex-end' },
+  kbWrap: {},
   confirmBtn: { backgroundColor: C.neonGreen, margin: wp(6), padding: hp(2), alignItems: 'center' },
   btnDis: { opacity: 0.35 },
   confirmTxt: { color: C.black, fontFamily: 'monospace', fontWeight: '900', fontSize: fp(3), letterSpacing: 4 },
