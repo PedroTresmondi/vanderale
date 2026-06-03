@@ -10,6 +10,7 @@ export type Player = {
   id: string
   nome: string
   telefone: string
+  email: string
   pontuacao: number
   tempo: number
   pares: number

@@ -15,6 +15,7 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('idle')
   const [currentPlayer, setCurrentPlayer] = useState<Player | null>(null)
   const [telefone, setTelefone] = useState('')
+  const [email, setEmail] = useState('')
 
   return (
     <View style={styles.root}>
@@ -33,8 +34,9 @@ export default function App() {
             setCurrentPlayer(player)
             setScreen('jogo')
           }}
-          onNewPlayer={tel => {
+          onNewPlayer={(tel, em) => {
             setTelefone(tel)
+            setEmail(em)
             setScreen('cadastro')
           }}
           onBack={() => setScreen('idle')}
@@ -44,6 +46,7 @@ export default function App() {
       {screen === 'cadastro' && (
         <CadastroScreen
           telefone={telefone}
+          email={email}
           onComplete={player => {
             setCurrentPlayer(player)
             setScreen('jogo')
