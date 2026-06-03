@@ -221,7 +221,7 @@ export default function JogoScreen({ cadastro, onFinish }: Props) {
   // ── Layout ───────────────────────────────────────────────────────
   const COLS = 4, ROWS = 3, CARD_MARGIN = 4
   const { width: sw, height: sh } = Dimensions.get('window')
-  const HEADER_H = hp(8), TITLE_H = hp(9), FOOTER_H = hp(8), GRID_PAD = 8
+  const HEADER_H = hp(11), TITLE_H = hp(11), FOOTER_H = hp(10), GRID_PAD = 8
   const availW = sw - GRID_PAD * 2 - CARD_MARGIN * 2 * COLS
   const availH = sh - HEADER_H - TITLE_H - FOOTER_H - GRID_PAD * 2 - CARD_MARGIN * 2 * ROWS
   const cardW  = Math.min(availW / COLS, (availH / ROWS) * 0.72)
@@ -375,47 +375,47 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0d1408' },
 
   header: {
-    height: hp(8),
+    height: hp(11),
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#111',
     borderBottomWidth: 2,
     borderBottomColor: C.neonGreen,
-    paddingHorizontal: 8,
+    paddingHorizontal: fp(1.5),
   },
-  headerLogo: { paddingHorizontal: 2 },
+  headerLogo: { paddingHorizontal: fp(0.5) },
   miniLogoBox: {
     borderWidth: 2, borderColor: '#111', backgroundColor: C.agedWhite,
-    paddingHorizontal: 5, paddingVertical: 1, alignItems: 'center',
+    paddingHorizontal: fp(1), paddingVertical: fp(0.3), alignItems: 'center',
   },
-  miniLogoLine: { fontFamily: 'monospace', fontWeight: '900', fontSize: 9, color: '#111', letterSpacing: 1, lineHeight: 11 },
-  headerDivV: { width: 2, height: 36, backgroundColor: C.neonGreen, marginHorizontal: 6, opacity: 0.5 },
+  miniLogoLine: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(2), color: '#111', letterSpacing: 1, lineHeight: fp(2.6) },
+  headerDivV: { width: 2, height: hp(6), backgroundColor: C.neonGreen, marginHorizontal: fp(1), opacity: 0.5 },
   headerStat: { flex: 1, alignItems: 'center' },
-  statLabel: { color: C.textDim, fontFamily: 'monospace', fontSize: 7, letterSpacing: 1 },
-  statValue: { color: C.agedWhite, fontFamily: 'monospace', fontWeight: '900', fontSize: 16, marginTop: 1 },
-  headerBolt: { color: C.neonGreen, fontSize: 14, paddingHorizontal: 2 },
+  statLabel: { color: C.textDim, fontFamily: 'monospace', fontSize: fp(1.6), letterSpacing: 1 },
+  statValue: { color: C.agedWhite, fontFamily: 'monospace', fontWeight: '900', fontSize: fp(3.8), marginTop: fp(0.2) },
+  headerBolt: { color: C.neonGreen, fontSize: fp(3), paddingHorizontal: fp(0.5) },
 
   titleSection: {
-    height: hp(9),
+    height: hp(11),
     alignItems: 'center',
     justifyContent: 'center',
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(57,255,20,0.2)',
-    paddingHorizontal: 12,
+    paddingHorizontal: fp(2),
   },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  titleBolt: { color: C.neonGreen, fontSize: 14 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: fp(1) },
+  titleBolt: { color: C.neonGreen, fontSize: fp(3) },
   titleText: {
-    fontFamily: 'monospace', fontWeight: '900', fontSize: 18,
+    fontFamily: 'monospace', fontWeight: '900', fontSize: fp(4),
     color: C.neonGreen, letterSpacing: 2,
     textShadowColor: C.neonGreen, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8,
   },
-  titleSub: { fontFamily: 'monospace', fontSize: 9, color: C.textDim, letterSpacing: 1, marginTop: 4, textAlign: 'center' },
+  titleSub: { fontFamily: 'monospace', fontSize: fp(2), color: C.textDim, letterSpacing: 0.5, marginTop: fp(0.5), textAlign: 'center' },
 
   // preview countdown
-  previewCountRow: { marginTop: 2 },
+  previewCountRow: { marginTop: fp(0.5) },
   previewCountText: {
-    fontFamily: 'monospace', fontWeight: '900', fontSize: 24,
+    fontFamily: 'monospace', fontWeight: '900', fontSize: fp(5),
     color: C.warning,
     textShadowColor: C.warning, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 10,
   },
@@ -430,20 +430,20 @@ const styles = StyleSheet.create({
   gridRow: { flexDirection: 'row', justifyContent: 'center' },
 
   footer: {
-    height: hp(8),
+    height: hp(10),
     alignItems: 'center',
     justifyContent: 'center',
     borderTopWidth: 1,
     borderTopColor: 'rgba(57,255,20,0.2)',
-    paddingHorizontal: 16,
+    paddingHorizontal: fp(3),
   },
-  footerPreviewText: { fontFamily: 'monospace', fontSize: 12, color: C.agedWhite, letterSpacing: 1 },
-  footerRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dicaLabel: { fontFamily: 'monospace', fontWeight: '900', fontSize: 11, color: C.neonGreen, letterSpacing: 3 },
-  footerBolt: { color: C.neonGreen, fontSize: 12 },
-  comboMsg: { fontFamily: 'monospace', fontWeight: '900', fontSize: 12, color: C.warning, letterSpacing: 2 },
-  footerText: { fontFamily: 'monospace', fontSize: 9, color: C.textDim, textAlign: 'center', letterSpacing: 1, marginTop: 2 },
-  hopIcon: { fontSize: 14, opacity: 0.6, marginTop: 2 },
+  footerPreviewText: { fontFamily: 'monospace', fontSize: fp(2.5), color: C.agedWhite, letterSpacing: 1 },
+  footerRow: { flexDirection: 'row', alignItems: 'center', gap: fp(1) },
+  dicaLabel: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(2.4), color: C.neonGreen, letterSpacing: 3 },
+  footerBolt: { color: C.neonGreen, fontSize: fp(2.5) },
+  comboMsg: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(2.5), color: C.warning, letterSpacing: 2 },
+  footerText: { fontFamily: 'monospace', fontSize: fp(1.9), color: C.textDim, textAlign: 'center', letterSpacing: 0.5, marginTop: fp(0.3) },
+  hopIcon: { fontSize: fp(3), opacity: 0.6, marginTop: fp(0.2) },
 
   /* overlay combo */
   comboOverlay: {
