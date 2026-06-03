@@ -57,7 +57,7 @@ export default function IdleScreen({ onStart, onAdmin }: Props) {
         </View>
         <Text style={s.titleTop}>JOGO DA</Text>
         <Text style={s.titleMain}>MEMÓRIA</Text>
-        <Text style={s.titleSub}>DIAS DA SEMANA  •  PRATOS DO DIA</Text>
+        <Text style={s.titleSub}>DIAS DA SEMANA • PRATOS DO DIA</Text>
         <Animated.View style={[s.ctaWrap, { transform: [{ scale: pulse }] }]}>
           <TouchableOpacity style={s.ctaBtn} onPress={onStart} activeOpacity={0.8}>
             <Text style={s.ctaBolt}>⚡</Text>
@@ -122,11 +122,11 @@ const s = StyleSheet.create({
   logoLine: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(6.5), color: '#111', letterSpacing: 4, lineHeight: fp(7.5) },
   titleTop:  { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(7), color: C.neonGreen, letterSpacing: 6, textShadowColor: C.neonGreen, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 10 },
   titleMain: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(11), color: C.neonGreen, letterSpacing: 4, textShadowColor: C.neonGreen, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 14, marginBottom: hp(0.5) },
-  titleSub:  { fontFamily: 'monospace', fontSize: fp(2.2), color: C.agedWhite, letterSpacing: 2, marginBottom: hp(1.5) },
+  titleSub:  { fontFamily: 'monospace', fontSize: fp(2), color: C.agedWhite, letterSpacing: 0.5, marginBottom: hp(1.5), textAlign: 'center' },
   ctaWrap:   { width: '100%' },
-  ctaBtn:    { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.neonGreen, paddingVertical: hp(1.2), gap: wp(2) },
+  ctaBtn:    { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.neonGreen, paddingVertical: hp(1.2), paddingHorizontal: wp(2), gap: wp(1) },
   ctaBolt:   { color: C.neonGreen, fontSize: fp(3) },
-  ctaText:   { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(2.2), color: C.agedWhite, letterSpacing: 1, flex: 1, textAlign: 'center' },
+  ctaText:   { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(2), color: C.agedWhite, letterSpacing: 0.5, flex: 1, textAlign: 'center' },
 
   /* ranking */
   mid: { paddingHorizontal: wp(6) },
@@ -145,11 +145,11 @@ const s = StyleSheet.create({
   rankScoreFirst: { color: C.neonGreen },
 
   /* rodapé */
-  footer: { alignItems: 'center', borderTopWidth: 1, borderTopColor: 'rgba(57,255,20,0.2)', paddingTop: hp(1.5) },
-  footerRow:  { flexDirection: 'row', alignItems: 'center', gap: wp(2) },
+  footer: { alignItems: 'center', borderTopWidth: 1, borderTopColor: 'rgba(57,255,20,0.2)', paddingTop: hp(1.5), paddingHorizontal: wp(4) },
+  footerRow:  { flexDirection: 'row', alignItems: 'center', gap: wp(1.5) },
   footerBolt: { color: C.neonGreen, fontSize: fp(3.5) },
-  footerTitle:{ fontFamily: 'monospace', fontWeight: '900', fontSize: fp(4), color: C.agedWhite, letterSpacing: 3 },
-  footerSub:  { fontFamily: 'monospace', fontSize: fp(2), color: C.textDim, letterSpacing: 2, marginTop: hp(0.5) },
+  footerTitle:{ fontFamily: 'monospace', fontWeight: '900', fontSize: fp(3.5), color: C.agedWhite, letterSpacing: 1, flexShrink: 1, textAlign: 'center' },
+  footerSub:  { fontFamily: 'monospace', fontSize: fp(1.9), color: C.textDim, letterSpacing: 0.5, marginTop: hp(0.5), textAlign: 'center' },
   hopIcon:    { fontSize: fp(3.5), opacity: 0.6, marginTop: hp(0.5) },
 
   adminZone: { position: 'absolute', top: 0, right: 0, width: 80, height: 80 },

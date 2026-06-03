@@ -85,7 +85,7 @@ export default function LoginScreen({ onExistingPlayer, onNewPlayer, onBack }: P
         </View></View>
         <Text style={s.titleTop}>JOGO DA</Text>
         <Text style={s.titleMain}>MEMÓRIA</Text>
-        <Text style={s.titleSub}>DIAS DA SEMANA  •  PRATOS DO DIA</Text>
+        <Text style={s.titleSub}>DIAS DA SEMANA • PRATOS DO DIA</Text>
         <View style={s.ctaBorder}><Text style={s.ctaText}>JOGUE, DESCUBRA E GANHE PRÊMIOS</Text></View>
         <Text style={s.hopIcon}>🌿</Text>
       </View>
@@ -134,9 +134,9 @@ const s = StyleSheet.create({
   logoLine: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(5.5), color: '#111', letterSpacing: 3, lineHeight: fp(6.5) },
   titleTop:  { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(6), color: C.neonGreen, letterSpacing: 6, textShadowColor: C.neonGreen, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 },
   titleMain: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(9.5), color: C.neonGreen, letterSpacing: 3, textShadowColor: C.neonGreen, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 12 },
-  titleSub:  { fontFamily: 'monospace', fontSize: fp(2), color: C.agedWhite, letterSpacing: 1, marginBottom: hp(1) },
-  ctaBorder: { borderWidth: 1, borderColor: C.neonGreen, paddingVertical: hp(0.8), paddingHorizontal: wp(4), marginBottom: hp(0.5) },
-  ctaText:   { fontFamily: 'monospace', fontWeight: '700', fontSize: fp(2), color: C.agedWhite, letterSpacing: 1 },
+  titleSub:  { fontFamily: 'monospace', fontSize: fp(2), color: C.agedWhite, letterSpacing: 0.5, marginBottom: hp(1), textAlign: 'center' },
+  ctaBorder: { borderWidth: 1, borderColor: C.neonGreen, paddingVertical: hp(0.8), paddingHorizontal: wp(4), marginBottom: hp(0.5), alignSelf: 'stretch' },
+  ctaText:   { fontFamily: 'monospace', fontWeight: '700', fontSize: fp(2), color: C.agedWhite, letterSpacing: 0.5, textAlign: 'center' },
   hopIcon:   { fontSize: fp(3), opacity: 0.7, marginTop: hp(0.5) },
 
   /* welcome — meio */
@@ -152,8 +152,8 @@ const s = StyleSheet.create({
   actionBolt: { color: C.neonGreen, fontSize: fp(3) },
 
   /* welcome — rodapé */
-  wFooter: { flex: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: wp(2), borderTopWidth: 1, borderTopColor: C.neonGreen, backgroundColor: 'rgba(57,255,20,0.06)' },
-  footerTitle: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(2.5), color: C.agedWhite, letterSpacing: 3 },
+  wFooter: { flex: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: wp(1.5), paddingHorizontal: wp(4), borderTopWidth: 1, borderTopColor: C.neonGreen, backgroundColor: 'rgba(57,255,20,0.06)' },
+  footerTitle: { fontFamily: 'monospace', fontWeight: '900', fontSize: fp(2.3), color: C.agedWhite, letterSpacing: 1, flexShrink: 1, textAlign: 'center' },
 
   /* phone entry */
   phoneTop: { flex: 1, justifyContent: 'center', paddingHorizontal: wp(8), paddingBottom: hp(1) },
