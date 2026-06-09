@@ -64,8 +64,10 @@ export default function IdleScreen({ onStart, onAdmin }: Props) {
   // Altura de cada linha e tamanho de fonte — tudo proporcional ao scale
   const rowH     = TABLE_ROW_STEP_Y * scale
   const fontSize = rowH * 0.48          // ~48% da altura da linha
-  const left     = TABLE_NAME_LEFT_X   * scale + offsetX
-  const right    = sw - TABLE_SCORE_RIGHT_X * scale - offsetX
+  // Âncoras horizontais em pixels de tela (convertidas do design 1080×1920)
+  const nameLeft   = TABLE_NAME_LEFT_X   * scale + offsetX
+  const scoreRight = sw - TABLE_SCORE_RIGHT_X * scale - offsetX
+  const scoreWidth = rowH * 3.5          // largura do campo de pontuação
 
   return (
     <ImageBackground source={BG_RANKING} style={s.root} resizeMode="cover">
@@ -76,23 +78,42 @@ export default function IdleScreen({ onStart, onAdmin }: Props) {
       {/* Overlay das 5 linhas do ranking */}
       {Array.from({ length: 5 }).map((_, i) => {
         const player = topPlayers[i]
+        if (!player) return null
         // Centro vertical da linha i no design → converte para tela
         const centerY = (TABLE_ROW1_CENTER_Y + i * TABLE_ROW_STEP_Y) * scale + offsetY
         const top = centerY - rowH / 2
 
         return (
-          <View
-            key={i}
-            pointerEvents="none"
-            style={[s.rankRow, { top, left, right, height: rowH }]}
-          >
-            {player ? (
-              <>
-                <Text style={[s.rankName,  { fontSize }]} numberOfLines={1}>{fmt(player.nome)}</Text>
-                <Text style={[s.rankScore, { fontSize, width: rowH * 3.5 }]}>{player.pontuacao}</Text>
-              </>
-            ) : null}
-          </View>
+          <React.Fragment key={i}>
+            {/* Nome — da coluna rosa até a área do score */}
+            <Text
+              pointerEvents="none"
+              numberOfLines={1}
+              style={[s.rankName, {
+                fontSize,
+                top,
+                left: nameLeft,
+                right: scoreRight + scoreWidth + 4,
+                height: rowH,
+              }]}
+            >
+              {fmt(player.nome)}
+            </Text>
+
+            {/* Score — ancorado à direita da tabela, independente do nome */}
+            <Text
+              pointerEvents="none"
+              style={[s.rankScore, {
+                fontSize,
+                top,
+                right: scoreRight,
+                width: scoreWidth,
+                height: rowH,
+              }]}
+            >
+              {player.pontuacao}
+            </Text>
+          </React.Fragment>
         )
       })}
 
@@ -106,22 +127,21 @@ export default function IdleScreen({ onStart, onAdmin }: Props) {
 const s = StyleSheet.create({
   root: { flex: 1 },
   startZone: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
-  rankRow: {
-    position: 'absolute',
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 8,
-  },
   rankName: {
-    flex: 1,
+    position: 'absolute',
     fontWeight: '900',
     color: '#1a1a2e',
     letterSpacing: 0.5,
+    textAlignVertical: 'center',
+    includeFontPadding: false,
   },
   rankScore: {
+    position: 'absolute',
     fontWeight: '900',
     color: '#1a1a2e',
     textAlign: 'right',
+    textAlignVertical: 'center',
+    includeFontPadding: false,
   },
   adminZone: { position: 'absolute', top: 0, right: 0, width: 80, height: 80 },
 })
