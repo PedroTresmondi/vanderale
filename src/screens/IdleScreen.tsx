@@ -37,10 +37,10 @@ export default function IdleScreen({ onStart, onAdmin }: Props) {
     return p[0] + (p[1] ? ' ' + p[1][0] + '.' : '')
   }
 
-  // Espaçamento vertical calibrado para a tabela do design (5 linhas)
+  // Espaçamento vertical calibrado para o design 1080×1920 (5 linhas)
   // Ajuste ROW_START_HP e ROW_STEP_HP se o texto não alinhar com as linhas da imagem
-  const ROW_START_HP = 59.0   // % do topo onde começa a 1ª linha
-  const ROW_STEP_HP  = 5.05   // % de espaçamento entre linhas
+  const ROW_START_HP = 47.0   // % do topo — centro da linha 1 ≈ 49%
+  const ROW_STEP_HP  = 8.0    // % de espaçamento entre linhas (tabela ~40% da altura)
 
   return (
     <ImageBackground source={BG_RANKING} style={s.root} resizeMode="cover">
@@ -87,8 +87,8 @@ const s = StyleSheet.create({
   rankRow: {
     position: 'absolute',
     left: wp(19),      // começa após a coluna rosa dos números (~18% da largura)
-    right: wp(5),
-    height: hp(4.8),
+    right: wp(6),
+    height: hp(7.5),   // altura de cada linha da tabela (~8% do design 9:16)
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: wp(2),
@@ -107,6 +107,8 @@ const s = StyleSheet.create({
     fontSize: fp(2.8),
     color: '#1a1230',
     marginLeft: wp(2),
+    minWidth: wp(10),
+    textAlign: 'right',
   },
 
   // Zone secreta para acesso ao admin (5 toques no canto superior direito)
