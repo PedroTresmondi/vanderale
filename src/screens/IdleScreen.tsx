@@ -12,10 +12,10 @@ const IMG_H = 1920
 
 // Posições (px) das linhas da tabela no design original 1080×1920
 // Ajuste aqui se precisar calibrar
-const TABLE_ROW1_CENTER_Y = 1030  // centro vertical da linha 1 no design 1080×1920
-const TABLE_ROW_STEP_Y    =  77   // espaçamento entre centros de linhas (metade do estimado anterior)
-const TABLE_NAME_LEFT_X   = 210   // início do nome (após coluna rosa)
-const TABLE_SCORE_RIGHT_X = 940   // fim da área de pontuação (dentro da borda direita da tabela)
+const TABLE_ROW1_CENTER_Y = 876   // centro vertical da linha 1 no design 1080×1920 (medido via JS no browser)
+const TABLE_ROW_STEP_Y    =  77   // espaçamento entre centros de linhas (verificado: 295px CSS / scale 3.839)
+const TABLE_NAME_LEFT_X   = 210   // início do nome — verificado: elemento começa em CSS x=806 ✓
+const TABLE_SCORE_RIGHT_X = 784   // fim da área de pontuação — tabela termina em img_x≈788, margem 4px
 
 /**
  * Converte coordenadas do design original (1080×1920) para pixels de tela,
