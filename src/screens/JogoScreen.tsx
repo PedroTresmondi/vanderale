@@ -1,25 +1,27 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { View, Text, StyleSheet, Animated, Dimensions, Platform } from 'react-native'
+import { View, Text, StyleSheet, Animated, Dimensions, Platform, Image } from 'react-native'
 import { C } from '../theme'
 import { B } from '../brand'
 import { hp, fp } from '../scale'
 import MemoryCard, { CardData } from '../components/MemoryCard'
 import { Cadastro, Partida, Configuracao } from '../types'
 import { getConfig, savePartida, getSessaoAtiva } from '../db/storage'
+import { CARD_ASSETS } from '../gameAssets'
 
+// Cada entrada gera 2 cartas: card1 e card2 têm imagens diferentes mas mesmo pairId
 const PAIR_DATA = [
-  { pairId: 1, label: 'SEGUNDA', emoji: '🌙' },
-  { pairId: 2, label: 'TERÇA',   emoji: '🔥' },
-  { pairId: 3, label: 'QUARTA',  emoji: '⚡' },
-  { pairId: 4, label: 'QUINTA',  emoji: '🌿' },
-  { pairId: 5, label: 'SEXTA',   emoji: '🎉' },
-  { pairId: 6, label: 'VANDERALE', emoji: '⭐' },
+  { pairId: 1, ...CARD_ASSETS.batataFrita   },
+  { pairId: 2, ...CARD_ASSETS.lasanha        },
+  { pairId: 3, ...CARD_ASSETS.massasFrescas  },
+  { pairId: 4, ...CARD_ASSETS.paixaoArdente  },
+  { pairId: 5, ...CARD_ASSETS.tempura        },
+  { pairId: 6, ...CARD_ASSETS.vanderale      },
 ]
 
 function buildCards(): CardData[] {
   const doubled = PAIR_DATA.flatMap(p => [
-    { id: 0, pairId: p.pairId, label: p.label, emoji: p.emoji },
-    { id: 0, pairId: p.pairId, label: p.label, emoji: p.emoji },
+    { id: 0, pairId: p.pairId, label: p.label, image: p.card1, popup: p.popup },
+    { id: 0, pairId: p.pairId, label: p.label, image: p.card2, popup: p.popup },
   ])
   for (let i = doubled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -124,6 +126,20 @@ export default function JogoScreen({ cadastro, onFinish }: Props) {
     return () => clearInterval(timerRef.current!)
   }, [phase, config])
 
+  // ── Pop-up de par acertado ───────────────────────────────────────
+  const [popupImage, setPopupImage] = useState<any>(null)
+  const popupOpacity = useRef(new Animated.Value(0)).current
+
+  const showPopup = (img: any) => {
+    setPopupImage(img)
+    popupOpacity.setValue(0)
+    Animated.sequence([
+      Animated.timing(popupOpacity, { toValue: 1, duration: 200, useNativeDriver: false }),
+      Animated.delay(2200),
+      Animated.timing(popupOpacity, { toValue: 0, duration: 300, useNativeDriver: false }),
+    ]).start(() => setPopupImage(null))
+  }
+
   // ── Overlay de COMBO ─────────────────────────────────────────────
   const [comboVisible, setComboVisible] = useState(false)
   const [comboCount, setComboCount]     = useState(0)
@@ -205,6 +221,9 @@ export default function JogoScreen({ cadastro, onFinish }: Props) {
         setMatched(newMatched)
         setFlipped([])
         setLocked(false)
+
+        // mostra pop-up da carta acertada
+        showPopup(cardA.popup)
 
         if (newMatched.length === cards.length) {
           const cfg = configRef.current
@@ -332,6 +351,13 @@ export default function JogoScreen({ cadastro, onFinish }: Props) {
         ))}
       </View>
 
+      {/* ── POP-UP DE PAR ACERTADO ─────────────────────────────────── */}
+      {popupImage && (
+        <Animated.View pointerEvents="none" style={[styles.popupOverlay, { opacity: popupOpacity }]}>
+          <Image source={popupImage} style={styles.popupImage} resizeMode="contain" />
+        </Animated.View>
+      )}
+
       {/* ── OVERLAY COMBO ──────────────────────────────────────────── */}
       {comboVisible && (
         <Animated.View
@@ -448,6 +474,20 @@ const styles = StyleSheet.create({
   comboMsg: { fontFamily: B.font, fontWeight: '900', fontSize: fp(2.5), color: C.warning, letterSpacing: 2 },
   footerText: { fontFamily: B.font, fontSize: fp(1.9), color: C.textDim, textAlign: 'center', letterSpacing: 0.5, marginTop: fp(0.3) },
   hopIcon: { fontSize: fp(3), opacity: 0.6, marginTop: fp(0.2) },
+
+  /* overlay pop-up de par acertado */
+  popupOverlay: {
+    position: 'absolute',
+    top: 0, left: 0, right: 0, bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.75)',
+    zIndex: 98,
+  },
+  popupImage: {
+    width: '70%',
+    height: '85%',
+  },
 
   /* overlay combo */
   comboOverlay: {
