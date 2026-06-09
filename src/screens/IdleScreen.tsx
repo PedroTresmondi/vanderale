@@ -13,9 +13,9 @@ const IMG_H = 1920
 // Posições (px) das linhas da tabela no design original 1080×1920
 // Ajuste aqui se precisar calibrar
 const TABLE_ROW1_CENTER_Y = 1030  // centro vertical da linha 1 no design 1080×1920
-const TABLE_ROW_STEP_Y    = 154   // espaçamento entre centros de linhas
+const TABLE_ROW_STEP_Y    =  77   // espaçamento entre centros de linhas (metade do estimado anterior)
 const TABLE_NAME_LEFT_X   = 210   // início do nome (após coluna rosa)
-const TABLE_SCORE_RIGHT_X = 1000  // fim da área de pontuação
+const TABLE_SCORE_RIGHT_X = 965   // fim da área de pontuação (dentro da borda direita da tabela)
 
 /**
  * Converte coordenadas do design original (1080×1920) para pixels de tela,
@@ -88,12 +88,8 @@ export default function IdleScreen({ onStart, onAdmin }: Props) {
           >
             {player ? (
               <>
-                <Text style={[s.rankName, { fontSize: fp(2.6) }]} numberOfLines={1}>
-                  {fmt(player.nome)}
-                </Text>
-                <Text style={[s.rankScore, { fontSize: fp(2.6) }]}>
-                  {player.pontuacao}
-                </Text>
+                <Text style={s.rankName} numberOfLines={1}>{fmt(player.nome)}</Text>
+                <Text style={s.rankScore}>{player.pontuacao}</Text>
               </>
             ) : null}
           </View>
@@ -119,16 +115,18 @@ const s = StyleSheet.create({
   rankName: {
     flex: 1,
     fontFamily: B.font,
-    fontWeight: '800',
+    fontWeight: '900',
+    fontSize: 15,
     color: '#1a1230',
     letterSpacing: 0.5,
   },
   rankScore: {
     fontFamily: B.font,
     fontWeight: '900',
+    fontSize: 15,
     color: '#1a1230',
-    marginLeft: 8,
-    minWidth: 60,
+    marginLeft: 6,
+    minWidth: 48,
     textAlign: 'right',
   },
   adminZone: { position: 'absolute', top: 0, right: 0, width: 80, height: 80 },
