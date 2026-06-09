@@ -12,7 +12,7 @@ const IMG_H = 1920
 
 // Posições (px) das linhas da tabela no design original 1080×1920
 // Ajuste aqui se precisar calibrar
-const TABLE_ROW1_CENTER_Y = 950   // centro vertical da linha 1
+const TABLE_ROW1_CENTER_Y = 1030  // centro vertical da linha 1 no design 1080×1920
 const TABLE_ROW_STEP_Y    = 154   // espaçamento entre centros de linhas
 const TABLE_NAME_LEFT_X   = 210   // início do nome (após coluna rosa)
 const TABLE_SCORE_RIGHT_X = 1000  // fim da área de pontuação
