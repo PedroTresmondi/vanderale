@@ -1,17 +1,41 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, ImageBackground } from 'react-native'
+import { View, Text, TouchableOpacity, StyleSheet, ImageBackground, useWindowDimensions } from 'react-native'
 import { B } from '../brand'
-import { wp, hp, fp } from '../scale'
+import { fp } from '../scale'
 import { getRanking } from '../db/storage'
 import { Partida } from '../types'
 import { BG_RANKING } from '../gameAssets'
+
+// ─── Dimensões originais do design ───────────────────────────────────────────
+const IMG_W = 1080
+const IMG_H = 1920
+
+// Posições (px) das linhas da tabela no design original 1080×1920
+// Ajuste aqui se precisar calibrar
+const TABLE_ROW1_CENTER_Y = 950   // centro vertical da linha 1
+const TABLE_ROW_STEP_Y    = 154   // espaçamento entre centros de linhas
+const TABLE_NAME_LEFT_X   = 210   // início do nome (após coluna rosa)
+const TABLE_SCORE_RIGHT_X = 1000  // fim da área de pontuação
+
+/**
+ * Converte coordenadas do design original (1080×1920) para pixels de tela,
+ * considerando o escalonamento do resizeMode="cover".
+ */
+function useCoverTransform() {
+  const { width: sw, height: sh } = useWindowDimensions()
+  const scale   = Math.max(sw / IMG_W, sh / IMG_H)
+  const offsetX = (sw - IMG_W * scale) / 2
+  const offsetY = (sh - IMG_H * scale) / 2
+  return { scale, offsetX, offsetY, sw, sh }
+}
 
 type Props = { onStart: () => void; onAdmin: () => void }
 
 export default function IdleScreen({ onStart, onAdmin }: Props) {
   const [topPlayers, setTopPlayers] = useState<(Partida & { nome: string })[]>([])
-  const [adminTaps, setAdminTaps] = useState(0)
+  const [adminTaps, setAdminTaps]   = useState(0)
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const { scale, offsetX, offsetY, sw } = useCoverTransform()
 
   useEffect(() => {
     loadRanking()
@@ -37,30 +61,39 @@ export default function IdleScreen({ onStart, onAdmin }: Props) {
     return p[0] + (p[1] ? ' ' + p[1][0] + '.' : '')
   }
 
-  // Espaçamento vertical calibrado para o design 1080×1920 (5 linhas)
-  // Ajuste ROW_START_HP e ROW_STEP_HP se o texto não alinhar com as linhas da imagem
-  const ROW_START_HP = 47.0   // % do topo — centro da linha 1 ≈ 49%
-  const ROW_STEP_HP  = 8.0    // % de espaçamento entre linhas (tabela ~40% da altura)
+  // Calcula a altura de cada linha em pixels de tela
+  const rowH  = TABLE_ROW_STEP_Y * scale
+  // Posição esquerda e direita em pixels de tela
+  const left  = TABLE_NAME_LEFT_X   * scale + offsetX
+  const right = sw - TABLE_SCORE_RIGHT_X * scale - offsetX
 
   return (
     <ImageBackground source={BG_RANKING} style={s.root} resizeMode="cover">
 
-      {/* Área de toque para iniciar — cobre a tela toda */}
+      {/* Toque em qualquer lugar inicia o jogo */}
       <TouchableOpacity style={s.startZone} onPress={onStart} activeOpacity={1} />
 
-      {/* Overlay das 5 linhas do ranking ─────────────────────────── */}
+      {/* Overlay das 5 linhas do ranking */}
       {Array.from({ length: 5 }).map((_, i) => {
         const player = topPlayers[i]
+        // Centro vertical da linha i no design → converte para tela
+        const centerY = (TABLE_ROW1_CENTER_Y + i * TABLE_ROW_STEP_Y) * scale + offsetY
+        const top = centerY - rowH / 2
+
         return (
           <View
             key={i}
             pointerEvents="none"
-            style={[s.rankRow, { top: hp(ROW_START_HP + i * ROW_STEP_HP) }]}
+            style={[s.rankRow, { top, left, right, height: rowH }]}
           >
             {player ? (
               <>
-                <Text style={s.rankName} numberOfLines={1}>{fmt(player.nome)}</Text>
-                <Text style={s.rankScore}>{player.pontuacao}</Text>
+                <Text style={[s.rankName, { fontSize: fp(2.6) }]} numberOfLines={1}>
+                  {fmt(player.nome)}
+                </Text>
+                <Text style={[s.rankScore, { fontSize: fp(2.6) }]}>
+                  {player.pontuacao}
+                </Text>
               </>
             ) : null}
           </View>
@@ -76,45 +109,27 @@ export default function IdleScreen({ onStart, onAdmin }: Props) {
 
 const s = StyleSheet.create({
   root: { flex: 1 },
-
-  // Cobre tudo para qualquer toque iniciar o jogo
-  startZone: {
-    position: 'absolute',
-    top: 0, left: 0, right: 0, bottom: 0,
-  },
-
-  // Linha de overlay sobre a tabela — alinhada pela posição `top` dinâmica
+  startZone: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   rankRow: {
     position: 'absolute',
-    left: wp(19),      // começa após a coluna rosa dos números (~18% da largura)
-    right: wp(6),
-    height: hp(7.5),   // altura de cada linha da tabela (~8% do design 9:16)
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: wp(2),
+    paddingHorizontal: 8,
   },
   rankName: {
     flex: 1,
     fontFamily: B.font,
     fontWeight: '800',
-    fontSize: fp(2.6),
     color: '#1a1230',
     letterSpacing: 0.5,
   },
   rankScore: {
     fontFamily: B.font,
     fontWeight: '900',
-    fontSize: fp(2.8),
     color: '#1a1230',
-    marginLeft: wp(2),
-    minWidth: wp(10),
+    marginLeft: 8,
+    minWidth: 60,
     textAlign: 'right',
   },
-
-  // Zone secreta para acesso ao admin (5 toques no canto superior direito)
-  adminZone: {
-    position: 'absolute',
-    top: 0, right: 0,
-    width: 80, height: 80,
-  },
+  adminZone: { position: 'absolute', top: 0, right: 0, width: 80, height: 80 },
 })
