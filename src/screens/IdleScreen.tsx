@@ -61,11 +61,11 @@ export default function IdleScreen({ onStart, onAdmin }: Props) {
     return p[0] + (p[1] ? ' ' + p[1][0] + '.' : '')
   }
 
-  // Calcula a altura de cada linha em pixels de tela
-  const rowH  = TABLE_ROW_STEP_Y * scale
-  // Posição esquerda e direita em pixels de tela
-  const left  = TABLE_NAME_LEFT_X   * scale + offsetX
-  const right = sw - TABLE_SCORE_RIGHT_X * scale - offsetX
+  // Altura de cada linha e tamanho de fonte — tudo proporcional ao scale
+  const rowH     = TABLE_ROW_STEP_Y * scale
+  const fontSize = rowH * 0.48          // ~48% da altura da linha
+  const left     = TABLE_NAME_LEFT_X   * scale + offsetX
+  const right    = sw - TABLE_SCORE_RIGHT_X * scale - offsetX
 
   return (
     <ImageBackground source={BG_RANKING} style={s.root} resizeMode="cover">
@@ -88,8 +88,8 @@ export default function IdleScreen({ onStart, onAdmin }: Props) {
           >
             {player ? (
               <>
-                <Text style={s.rankName} numberOfLines={1}>{fmt(player.nome)}</Text>
-                <Text style={s.rankScore}>{player.pontuacao}</Text>
+                <Text style={[s.rankName,  { fontSize }]} numberOfLines={1}>{fmt(player.nome)}</Text>
+                <Text style={[s.rankScore, { fontSize }]}>{player.pontuacao}</Text>
               </>
             ) : null}
           </View>
@@ -114,19 +114,15 @@ const s = StyleSheet.create({
   },
   rankName: {
     flex: 1,
-    fontFamily: B.font,
     fontWeight: '900',
-    fontSize: 15,
-    color: '#1a1230',
+    color: '#1a1a2e',
     letterSpacing: 0.5,
   },
   rankScore: {
-    fontFamily: B.font,
     fontWeight: '900',
-    fontSize: 15,
-    color: '#1a1230',
+    color: '#1a1a2e',
     marginLeft: 6,
-    minWidth: 48,
+    minWidth: 60,
     textAlign: 'right',
   },
   adminZone: { position: 'absolute', top: 0, right: 0, width: 80, height: 80 },
