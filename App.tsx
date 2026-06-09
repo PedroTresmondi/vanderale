@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar'
-import React, { useState } from 'react'
-import { View, StyleSheet } from 'react-native'
+import React, { useState, useEffect } from 'react'
+import { View, StyleSheet, Platform, useWindowDimensions } from 'react-native'
 import { C } from './src/theme'
 import { Cadastro, Partida, Screen } from './src/types'
 
@@ -16,9 +16,32 @@ export default function App() {
   const [cadastro, setCadastro] = useState<Cadastro | null>(null)
   const [partida,  setPartida]  = useState<Partida  | null>(null)
   const [telefone, setTelefone] = useState('')
+  const { width, height } = useWindowDimensions()
+
+  // Garante que html/body/root preencham 100% do viewport no browser
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      const el = document.documentElement
+      const bd = document.body
+      el.style.width  = '100%'
+      el.style.height = '100%'
+      el.style.overflow = 'hidden'
+      bd.style.width  = '100%'
+      bd.style.height = '100%'
+      bd.style.overflow = 'hidden'
+      bd.style.margin  = '0'
+      bd.style.padding = '0'
+      const root = document.getElementById('root')
+      if (root) {
+        root.style.width    = '100%'
+        root.style.height   = '100%'
+        root.style.overflow = 'hidden'
+      }
+    }
+  }, [])
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { width, height }]}>
       <StatusBar style="light" backgroundColor={C.black} />
 
       {screen === 'idle' && (

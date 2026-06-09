@@ -1,14 +1,19 @@
 import { Dimensions } from 'react-native'
 
-const { width, height } = Dimensions.get('window')
+/** Retorna as dimensões atuais da janela (chamado a cada uso, não cached) */
+const dim = () => Dimensions.get('window')
 
-export const W = width
-export const H = height
+export const W = dim().width
+export const H = dim().height
 
-/** Percentagem da largura */
-export const wp = (pct: number) => (width  * pct) / 100
-/** Percentagem da altura */
-export const hp = (pct: number) => (height * pct) / 100
-/** Percentagem da menor dimensão (bom para fontes) */
-const minDim = Math.min(width, height)
-export const fp = (pct: number) => (minDim * pct) / 100
+/** Percentagem da largura atual da janela */
+export const wp = (pct: number) => (dim().width  * pct) / 100
+
+/** Percentagem da altura atual da janela */
+export const hp = (pct: number) => (dim().height * pct) / 100
+
+/** Percentagem da menor dimensão — bom para fontes */
+export const fp = (pct: number) => {
+  const { width, height } = dim()
+  return (Math.min(width, height) * pct) / 100
+}
