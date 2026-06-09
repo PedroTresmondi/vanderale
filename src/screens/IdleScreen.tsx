@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native'
-import { C } from '../theme'
+import { View, Text, TouchableOpacity, StyleSheet, ImageBackground } from 'react-native'
 import { B } from '../brand'
 import { wp, hp, fp } from '../scale'
 import { getRanking } from '../db/storage'
 import { Partida } from '../types'
+import { BG_RANKING } from '../gameAssets'
 
 type Props = { onStart: () => void; onAdmin: () => void }
 
@@ -12,17 +12,10 @@ export default function IdleScreen({ onStart, onAdmin }: Props) {
   const [topPlayers, setTopPlayers] = useState<(Partida & { nome: string })[]>([])
   const [adminTaps, setAdminTaps] = useState(0)
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const pulse = useRef(new Animated.Value(1)).current
 
   useEffect(() => {
     loadRanking()
     const iv = setInterval(loadRanking, 8000)
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1.03, duration: 900, useNativeDriver: false }),
-        Animated.timing(pulse, { toValue: 1,    duration: 900, useNativeDriver: false }),
-      ])
-    ).start()
     return () => clearInterval(iv)
   }, [])
 
@@ -44,113 +37,82 @@ export default function IdleScreen({ onStart, onAdmin }: Props) {
     return p[0] + (p[1] ? ' ' + p[1][0] + '.' : '')
   }
 
+  // Espaçamento vertical calibrado para a tabela do design (5 linhas)
+  // Ajuste ROW_START_HP e ROW_STEP_HP se o texto não alinhar com as linhas da imagem
+  const ROW_START_HP = 59.0   // % do topo onde começa a 1ª linha
+  const ROW_STEP_HP  = 5.05   // % de espaçamento entre linhas
+
   return (
-    <View style={s.root}>
+    <ImageBackground source={BG_RANKING} style={s.root} resizeMode="cover">
 
-      {/* ── TOPO: logo + título + CTA ── */}
-      <View style={s.top}>
-        <View style={s.logoWrapper}>
-          <View style={s.logoBox}>
-            {B.logoLines.map((line, i) => (
-              <Text key={i} style={s.logoLine}>{line}</Text>
-            ))}
+      {/* Área de toque para iniciar — cobre a tela toda */}
+      <TouchableOpacity style={s.startZone} onPress={onStart} activeOpacity={1} />
+
+      {/* Overlay das 5 linhas do ranking ─────────────────────────── */}
+      {Array.from({ length: 5 }).map((_, i) => {
+        const player = topPlayers[i]
+        return (
+          <View
+            key={i}
+            pointerEvents="none"
+            style={[s.rankRow, { top: hp(ROW_START_HP + i * ROW_STEP_HP) }]}
+          >
+            {player ? (
+              <>
+                <Text style={s.rankName} numberOfLines={1}>{fmt(player.nome)}</Text>
+                <Text style={s.rankScore}>{player.pontuacao}</Text>
+              </>
+            ) : null}
           </View>
-        </View>
-        <Text style={s.titleTop}>JOGO DA</Text>
-        <Text style={s.titleMain}>MEMÓRIA</Text>
-        <Text style={s.titleSub}>DIAS DA SEMANA • PRATOS DO DIA</Text>
-        <Animated.View style={[s.ctaWrap, { transform: [{ scale: pulse }] }]}>
-          <TouchableOpacity style={s.ctaBtn} onPress={onStart} activeOpacity={0.8}>
-            <Text style={s.ctaBolt}>⚡</Text>
-            <Text style={s.ctaText}>JOGUE, DESCUBRA E GANHE PRÊMIOS</Text>
-            <Text style={s.ctaBolt}>⚡</Text>
-          </TouchableOpacity>
-        </Animated.View>
-      </View>
+        )
+      })}
 
-      {/* ── MEIO: ranking ── */}
-      <View style={s.mid}>
-        <View style={s.rankHeaderRow}>
-          <View style={s.rankLine} />
-          <Text style={s.rankBolt}>⚡</Text>
-          <Text style={s.rankTitle}>TOP 5 RANKING</Text>
-          <Text style={s.rankBolt}>⚡</Text>
-          <View style={s.rankLine} />
-        </View>
-        {topPlayers.length === 0
-          ? <Text style={s.emptyRank}>Seja o primeiro a jogar!</Text>
-          : topPlayers.map((p, i) => (
-            <View key={p.id} style={s.rankRow}>
-              <View style={[s.rankBadge, i === 0 && s.rankBadgeFirst]}>
-                <Text style={[s.rankBadgeText, i === 0 && s.rankBadgeTextFirst]}>{i + 1}</Text>
-              </View>
-              <Text style={s.rankName}>{fmt(p.nome)}</Text>
-              <Text style={[s.rankScore, i === 0 && s.rankScoreFirst]}>{p.pontuacao}</Text>
-            </View>
-          ))
-        }
-      </View>
-
-      {/* ── RODAPÉ ── */}
-      <View style={s.footer}>
-        <View style={s.footerRow}>
-          <Text style={s.footerBolt}>⚡</Text>
-          <Text style={s.footerTitle}>ACEITE O DESAFIO!</Text>
-          <Text style={s.footerBolt}>⚡</Text>
-        </View>
-        <Text style={s.footerSub}>TESTE SUA MEMÓRIA E CONHEÇA NOSSOS PRATOS</Text>
-        <Text style={s.hopIcon}>🌿</Text>
-      </View>
-
+      {/* Admin — canto superior direito, invisível */}
       <TouchableOpacity style={s.adminZone} onPress={handleAdminTap} activeOpacity={1} />
-    </View>
+
+    </ImageBackground>
   )
 }
 
 const s = StyleSheet.create({
-  /* root: flex proporcional — sem space-between para evitar buracos em resoluções altas */
-  root: {
-    flex: 1,
-    backgroundColor: B.bg,
-    paddingVertical: hp(1.5),
+  root: { flex: 1 },
+
+  // Cobre tudo para qualquer toque iniciar o jogo
+  startZone: {
+    position: 'absolute',
+    top: 0, left: 0, right: 0, bottom: 0,
   },
 
-  /* topo — flex 44 */
-  top: { flex: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: wp(6) },
-  logoWrapper: { borderWidth: 3, borderColor: C.agedWhite, backgroundColor: C.agedWhite, padding: 4, marginBottom: hp(1) },
-  logoBox: { borderWidth: 3, borderColor: '#111', backgroundColor: C.agedWhite, paddingHorizontal: wp(4), paddingVertical: hp(0.3), alignItems: 'center' },
-  logoLine: { fontFamily: B.font, fontWeight: '900', fontSize: fp(6.5), color: '#111', letterSpacing: 4, lineHeight: fp(7.5) },
-  titleTop:  { fontFamily: B.font, fontWeight: '900', fontSize: fp(7), color: C.neonGreen, letterSpacing: 4, textShadowColor: C.neonGreen, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 10 },
-  titleMain: { fontFamily: B.font, fontWeight: '900', fontSize: fp(11), color: C.neonGreen, letterSpacing: 3, textShadowColor: C.neonGreen, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 14, marginBottom: hp(0.5) },
-  titleSub:  { fontFamily: B.font, fontSize: fp(2.2), color: C.agedWhite, letterSpacing: 0.5, marginBottom: hp(1.5), textAlign: 'center' },
-  ctaWrap:   { width: '100%' },
-  ctaBtn:    { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.neonGreen, paddingVertical: hp(1.5), paddingHorizontal: wp(2), gap: wp(1) },
-  ctaBolt:   { color: C.neonGreen, fontSize: fp(3) },
-  ctaText:   { fontFamily: B.font, fontWeight: '900', fontSize: fp(2.2), color: C.agedWhite, letterSpacing: 0.5, flex: 1, textAlign: 'center' },
+  // Linha de overlay sobre a tabela — alinhada pela posição `top` dinâmica
+  rankRow: {
+    position: 'absolute',
+    left: wp(19),      // começa após a coluna rosa dos números (~18% da largura)
+    right: wp(5),
+    height: hp(4.8),
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: wp(2),
+  },
+  rankName: {
+    flex: 1,
+    fontFamily: B.font,
+    fontWeight: '800',
+    fontSize: fp(2.6),
+    color: '#1a1230',
+    letterSpacing: 0.5,
+  },
+  rankScore: {
+    fontFamily: B.font,
+    fontWeight: '900',
+    fontSize: fp(2.8),
+    color: '#1a1230',
+    marginLeft: wp(2),
+  },
 
-  /* ranking — flex 42 */
-  mid: { flex: 42, paddingHorizontal: wp(6), justifyContent: 'center' },
-  rankHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: wp(2), marginBottom: hp(1) },
-  rankLine:  { flex: 1, height: 1, backgroundColor: C.agedWhite, opacity: 0.25 },
-  rankBolt:  { color: C.neonGreen, fontSize: fp(2.5) },
-  rankTitle: { fontFamily: B.font, fontWeight: '900', fontSize: fp(2.8), color: C.agedWhite, letterSpacing: 2 },
-  emptyRank: { color: C.textDim, fontFamily: B.font, fontSize: fp(2.5), textAlign: 'center', paddingVertical: hp(2) },
-  rankRow:   { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.neonGreen, paddingVertical: hp(1.1), paddingHorizontal: wp(3), marginBottom: hp(0.8), backgroundColor: 'rgba(0,0,0,0.4)' },
-  rankBadge: { width: fp(5), height: fp(5), borderWidth: 1, borderColor: C.agedWhite, alignItems: 'center', justifyContent: 'center', marginRight: wp(3) },
-  rankBadgeFirst: { backgroundColor: C.neonGreen, borderColor: C.neonGreen },
-  rankBadgeText: { fontFamily: B.font, fontWeight: '900', fontSize: fp(2.8), color: C.agedWhite },
-  rankBadgeTextFirst: { color: C.black },
-  rankName:  { flex: 1, fontFamily: B.font, fontWeight: '700', fontSize: fp(3), color: C.agedWhite, letterSpacing: 1 },
-  rankScore: { fontFamily: B.font, fontWeight: '900', fontSize: fp(3.2), color: C.agedWhite },
-  rankScoreFirst: { color: C.neonGreen },
-
-  /* rodapé — flex 14 */
-  footer: { flex: 14, alignItems: 'center', justifyContent: 'center', borderTopWidth: 1, borderTopColor: 'rgba(57,255,20,0.2)', paddingHorizontal: wp(4) },
-  footerRow:  { flexDirection: 'row', alignItems: 'center', gap: wp(1.5) },
-  footerBolt: { color: C.neonGreen, fontSize: fp(4) },
-  footerTitle:{ fontFamily: B.font, fontWeight: '900', fontSize: fp(4), color: C.agedWhite, letterSpacing: 1, flexShrink: 1, textAlign: 'center' },
-  footerSub:  { fontFamily: B.font, fontSize: fp(2.2), color: C.textDim, letterSpacing: 0.5, marginTop: hp(0.5), textAlign: 'center' },
-  hopIcon:    { fontSize: fp(3.5), opacity: 0.6, marginTop: hp(0.5) },
-
-  adminZone: { position: 'absolute', top: 0, right: 0, width: 80, height: 80 },
+  // Zone secreta para acesso ao admin (5 toques no canto superior direito)
+  adminZone: {
+    position: 'absolute',
+    top: 0, right: 0,
+    width: 80, height: 80,
+  },
 })

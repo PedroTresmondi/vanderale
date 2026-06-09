@@ -1,11 +1,12 @@
 import React, { useState } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native'
+import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, ImageBackground } from 'react-native'
 import { C } from '../theme'
 import { B } from '../brand'
 import { wp, hp, fp } from '../scale'
 import VirtualKeyboard from '../components/VirtualKeyboard'
 import { getCadastroByTelefone } from '../db/storage'
 import { Cadastro } from '../types'
+import { BG_LOGIN } from '../gameAssets'
 
 type Props = {
   onExistingCadastro: (cadastro: Cadastro) => void
@@ -13,7 +14,7 @@ type Props = {
   onBack: () => void
 }
 
-// ─── Entrada de telefone ─────────────────────────────────────────────────────
+// ─── Entrada de telefone (sem arte do designer — tela de input puro) ──────────
 function PhoneEntry({ onConfirm, onBack }: { onConfirm: (t: string) => void; onBack: () => void }) {
   const [tel, setTel] = useState('')
   const [loading, setLoading] = useState(false)
@@ -28,13 +29,10 @@ function PhoneEntry({ onConfirm, onBack }: { onConfirm: (t: string) => void; onB
   const display = tel.replace(/^(\d{2})(\d)/, '($1) $2').replace(/(\d{5})(\d)/, '$1-$2').slice(0, 15)
 
   return (
-    <View style={s.root}>
-      {/* back sempre no topo */}
+    <View style={s.phoneRoot}>
       <TouchableOpacity style={s.backRow} onPress={onBack}>
         <Text style={s.back}>← VOLTAR</Text>
       </TouchableOpacity>
-
-      {/* conteúdo centralizado no espaço disponível */}
       <View style={s.phoneTop}>
         <Text style={s.phoneTitle}>SEU TELEFONE</Text>
         <Text style={s.phoneSub}>Digite para identificar seu cadastro</Text>
@@ -45,22 +43,23 @@ function PhoneEntry({ onConfirm, onBack }: { onConfirm: (t: string) => void; onB
         </View>
         {error ? <Text style={s.error}>{error}</Text> : null}
       </View>
-
-      {/* teclado + botão juntos na base */}
       <View>
         <VirtualKeyboard value={tel} onChange={setTel} maxLength={11} mode="numeric" />
         <TouchableOpacity
           style={[s.confirmBtn, (loading || tel.length < 8) && s.btnDis]}
           onPress={go} disabled={loading || tel.length < 8}
         >
-          {loading ? <ActivityIndicator color={C.black} /> : <Text style={s.confirmTxt}>ENTRAR →</Text>}
+          {loading
+            ? <ActivityIndicator color={C.black} />
+            : <Text style={s.confirmTxt}>ENTRAR →</Text>
+          }
         </TouchableOpacity>
       </View>
     </View>
   )
 }
 
-// ─── Tela de boas-vindas ─────────────────────────────────────────────────────
+// ─── Tela de boas-vindas (usa arte do designer como fundo) ───────────────────
 export default function LoginScreen({ onExistingCadastro, onNewCadastro, onBack }: Props) {
   const [mode, setMode] = useState<'welcome' | 'phone'>('welcome')
 
@@ -69,93 +68,66 @@ export default function LoginScreen({ onExistingCadastro, onNewCadastro, onBack 
     ex ? onExistingCadastro(ex) : onNewCadastro(tel)
   }
 
-  if (mode === 'phone') return <PhoneEntry onConfirm={handlePhone} onBack={() => setMode('welcome')} />
+  if (mode === 'phone') {
+    return <PhoneEntry onConfirm={handlePhone} onBack={() => setMode('welcome')} />
+  }
+
+  // ── WELCOME: imagem do designer + botões invisíveis sobrepostos ──────────────
+  // Ajuste CADASTRAR_TOP_HP / CADASTRO_TOP_HP se os botões não estiverem alinhados
+  const CADASTRAR_TOP_HP    = 67.5   // % do topo onde começa o botão CADASTRAR
+  const CADASTRAR_H_HP      = 9.0    // altura do botão
+  const JA_TENHO_TOP_HP     = 78.5   // % do topo onde começa o botão JÁ TENHO CADASTRO
+  const JA_TENHO_H_HP       = 9.0
 
   return (
-    <View style={s.root}>
-      {/* back */}
-      <TouchableOpacity style={s.backRow} onPress={onBack}><Text style={s.back}>← VOLTAR</Text></TouchableOpacity>
+    <ImageBackground source={BG_LOGIN} style={s.root} resizeMode="cover">
 
-      {/* topo — logo + título: flex 4 */}
-      <View style={s.wTop}>
-        <View style={s.logoWrapper}><View style={s.logoBox}>
-          {B.logoLines.map((line, i) => (
-            <Text key={i} style={s.logoLine}>{line}</Text>
-          ))}
-        </View></View>
-        <Text style={s.titleTop}>JOGO DA</Text>
-        <Text style={s.titleMain}>MEMÓRIA</Text>
-        <Text style={s.titleSub}>DIAS DA SEMANA • PRATOS DO DIA</Text>
-        <View style={s.ctaBorder}><Text style={s.ctaText}>JOGUE, DESCUBRA E GANHE PRÊMIOS</Text></View>
-        <Text style={s.hopIcon}>🌿</Text>
-      </View>
+      {/* Botão VOLTAR — topo esquerdo */}
+      <TouchableOpacity style={s.backRow} onPress={onBack}>
+        <Text style={s.back}>← VOLTAR</Text>
+      </TouchableOpacity>
 
-      {/* meio — bem-vindo + botões: flex 5 */}
-      <View style={s.wMid}>
-        <View style={s.bemVindoRow}>
-          <Text style={s.bolt}>⚡</Text><Text style={s.bemVindo}>BEM-VINDO!</Text><Text style={s.bolt}>⚡</Text>
-        </View>
-        <Text style={s.bemSub}>
-          Faça <Text style={s.hl}>LOGIN</Text> ou <Text style={s.hl}>CADASTRE-SE</Text>{'\n'}para começar a jogar.
-        </Text>
+      {/* Área invisível sobre o botão CADASTRAR da imagem */}
+      <TouchableOpacity
+        style={[s.imgBtn, {
+          top: hp(CADASTRAR_TOP_HP),
+          height: hp(CADASTRAR_H_HP),
+        }]}
+        onPress={() => setMode('phone')}
+        activeOpacity={0.18}
+      />
 
-        <TouchableOpacity style={s.actionBtn} onPress={() => setMode('phone')} activeOpacity={0.8}>
-          <Text style={s.actionIcon}>👤+</Text>
-          <Text style={s.actionText}>CADASTRAR</Text>
-          <Text style={s.actionBolt}>⚡</Text>
-        </TouchableOpacity>
+      {/* Área invisível sobre o botão JÁ TENHO CADASTRO da imagem */}
+      <TouchableOpacity
+        style={[s.imgBtn, {
+          top: hp(JA_TENHO_TOP_HP),
+          height: hp(JA_TENHO_H_HP),
+        }]}
+        onPress={() => setMode('phone')}
+        activeOpacity={0.18}
+      />
 
-        <TouchableOpacity style={s.actionBtn} onPress={() => setMode('phone')} activeOpacity={0.8}>
-          <Text style={s.actionIcon}>👤</Text>
-          <Text style={s.actionText}>JÁ TENHO CADASTRO</Text>
-          <Text style={s.actionBolt}>⚡</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* rodapé — flex 1 */}
-      <View style={s.wFooter}>
-        <Text style={s.bolt}>⚡</Text>
-        <Text style={s.footerTitle}>JOGUE, DESCUBRA, CONQUISTE!</Text>
-        <Text style={s.bolt}>⚡</Text>
-      </View>
-    </View>
+    </ImageBackground>
   )
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: B.bg },
-  back: { color: C.neonGreen, fontFamily: B.font, fontSize: fp(2.4), letterSpacing: 2 },
+  // ── Welcome ──────────────────────────────────────────────────────────────────
+  root: { flex: 1 },
+
+  // Botão invisível posicionado sobre a arte do designer
+  imgBtn: {
+    position: 'absolute',
+    left: wp(8),
+    right: wp(8),
+  },
+
+  // ── Compartilhado ────────────────────────────────────────────────────────────
   backRow: { paddingHorizontal: wp(5), paddingTop: hp(1.5) },
+  back: { color: C.neonGreen, fontFamily: B.font, fontSize: fp(2.4), letterSpacing: 2 },
 
-  /* welcome — topo */
-  wTop: { flex: 42, alignItems: 'center', justifyContent: 'center', paddingHorizontal: wp(6) },
-  logoWrapper: { borderWidth: 3, borderColor: C.agedWhite, backgroundColor: C.agedWhite, padding: 4, marginBottom: hp(1) },
-  logoBox: { borderWidth: 3, borderColor: '#111', paddingHorizontal: wp(3), paddingVertical: hp(0.2), alignItems: 'center' },
-  logoLine: { fontFamily: B.font, fontWeight: '900', fontSize: fp(5.5), color: '#111', letterSpacing: 3, lineHeight: fp(6.5) },
-  titleTop:  { fontFamily: B.font, fontWeight: '900', fontSize: fp(6), color: C.neonGreen, letterSpacing: 6, textShadowColor: C.neonGreen, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 },
-  titleMain: { fontFamily: B.font, fontWeight: '900', fontSize: fp(9.5), color: C.neonGreen, letterSpacing: 3, textShadowColor: C.neonGreen, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 12 },
-  titleSub:  { fontFamily: B.font, fontSize: fp(2), color: C.agedWhite, letterSpacing: 0.5, marginBottom: hp(1), textAlign: 'center' },
-  ctaBorder: { borderWidth: 1, borderColor: C.neonGreen, paddingVertical: hp(0.8), paddingHorizontal: wp(4), marginBottom: hp(0.5), alignSelf: 'stretch' },
-  ctaText:   { fontFamily: B.font, fontWeight: '700', fontSize: fp(2), color: C.agedWhite, letterSpacing: 0.5, textAlign: 'center' },
-  hopIcon:   { fontSize: fp(3), opacity: 0.7, marginTop: hp(0.5) },
-
-  /* welcome — meio */
-  wMid: { flex: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: wp(6) },
-  bemVindoRow: { flexDirection: 'row', alignItems: 'center', gap: wp(2), marginBottom: hp(0.8) },
-  bolt: { color: C.neonGreen, fontSize: fp(3) },
-  bemVindo: { fontFamily: B.font, fontWeight: '900', fontSize: fp(6), color: C.agedWhite, letterSpacing: 3 },
-  bemSub: { fontFamily: B.font, fontSize: fp(2.5), color: C.agedWhite, textAlign: 'center', lineHeight: fp(4), marginBottom: hp(2) },
-  hl: { color: C.neonGreen, fontWeight: '900' },
-  actionBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.agedWhite, borderWidth: 2, borderColor: C.neonGreen, paddingVertical: hp(1.8), paddingHorizontal: wp(5), marginBottom: hp(1.5), width: '100%' },
-  actionIcon: { fontSize: fp(3.5), marginRight: wp(4), color: '#111' },
-  actionText: { flex: 1, fontFamily: B.font, fontWeight: '900', fontSize: fp(3.2), color: '#111', letterSpacing: 2 },
-  actionBolt: { color: C.neonGreen, fontSize: fp(3) },
-
-  /* welcome — rodapé */
-  wFooter: { flex: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: wp(1.5), paddingHorizontal: wp(4), borderTopWidth: 1, borderTopColor: C.neonGreen, backgroundColor: 'rgba(57,255,20,0.06)' },
-  footerTitle: { fontFamily: B.font, fontWeight: '900', fontSize: fp(2.3), color: C.agedWhite, letterSpacing: 1, flexShrink: 1, textAlign: 'center' },
-
-  /* phone entry */
+  // ── Phone Entry ───────────────────────────────────────────────────────────────
+  phoneRoot: { flex: 1, backgroundColor: B.bg },
   phoneTop: { flex: 1, justifyContent: 'center', paddingHorizontal: wp(8), paddingBottom: hp(1) },
   phoneTitle: { fontFamily: B.font, fontWeight: '900', fontSize: fp(5), color: C.neonGreen, letterSpacing: 5, textAlign: 'center', marginTop: hp(2) },
   phoneSub: { fontFamily: B.font, fontSize: fp(2.2), color: C.agedWhite, textAlign: 'center', marginTop: hp(0.5) },
@@ -163,7 +135,6 @@ const s = StyleSheet.create({
   phoneInput: { fontFamily: B.font, fontSize: fp(5.5), color: C.agedWhite, letterSpacing: 4, textAlign: 'center' },
   placeholder: { color: C.textDim, fontSize: fp(3.5) },
   error: { color: C.danger, fontFamily: B.font, fontSize: fp(2), textAlign: 'center', marginTop: hp(0.5) },
-  kbWrap: {},
   confirmBtn: { backgroundColor: C.neonGreen, margin: wp(6), padding: hp(2), alignItems: 'center' },
   btnDis: { opacity: 0.35 },
   confirmTxt: { color: C.black, fontFamily: B.font, fontWeight: '900', fontSize: fp(3), letterSpacing: 4 },
