@@ -4,6 +4,7 @@ import {
   TextInput, Alert, Platform,
 } from 'react-native'
 import { C } from '../theme'
+import { FONTS } from '../fonts'
 import VirtualKeyboard from '../components/VirtualKeyboard'
 import {
   getPartidasComCadastro, getCadastros, getPremios, savePremios,
@@ -584,18 +585,18 @@ export default function DashboardScreen({ onClose }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.black },
   backBtn: { padding: 20 },
-  backText: { color: C.neonGreen, fontFamily: 'monospace', fontSize: 13, letterSpacing: 2 },
+  backText: { color: C.neonGreen, fontFamily: FONTS.body, fontSize: 13, letterSpacing: 2 },
   pinHeader: { alignItems: 'center', paddingVertical: 32 },
-  pinTitle: { color: C.neonGreen, fontFamily: 'monospace', fontWeight: '900', fontSize: 28, letterSpacing: 8 },
-  pinSubtitle: { color: C.agedWhite, fontFamily: 'monospace', fontSize: 13, marginTop: 8 },
+  pinTitle: { color: C.neonGreen, fontFamily: FONTS.title, fontWeight: '900', fontSize: 28, letterSpacing: 8 },
+  pinSubtitle: { color: C.agedWhite, fontFamily: FONTS.body, fontSize: 13, marginTop: 8 },
   pinDisplay: { flexDirection: 'row', justifyContent: 'center', gap: 16, marginBottom: 16 },
   pinDot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: C.neonGreen },
   pinDotFilled: { backgroundColor: C.neonGreen },
   pinDotError: { borderColor: C.danger, backgroundColor: C.danger },
-  pinError: { color: C.danger, fontFamily: 'monospace', fontSize: 12, textAlign: 'center', marginBottom: 8 },
+  pinError: { color: C.danger, fontFamily: FONTS.body, fontSize: 12, textAlign: 'center', marginBottom: 8 },
   confirmBtn: { backgroundColor: C.neonGreen, margin: 24, padding: 18, alignItems: 'center' },
   btnDisabled: { opacity: 0.35 },
-  confirmBtnText: { color: C.black, fontFamily: 'monospace', fontWeight: '900', fontSize: 16, letterSpacing: 4 },
+  confirmBtnText: { color: C.black, fontFamily: FONTS.body, fontWeight: '900', fontSize: 16, letterSpacing: 4 },
 
   topBar: {
     flexDirection: 'row',
@@ -605,28 +606,28 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: C.darkGray,
   },
-  topTitle: { color: C.neonGreen, fontFamily: 'monospace', fontWeight: '900', fontSize: 18, letterSpacing: 6 },
-  topClock: { color: C.textDim, fontFamily: 'monospace', fontSize: 11, letterSpacing: 1, flex: 1, textAlign: 'center' },
-  closeBtn: { color: C.textDim, fontFamily: 'monospace', fontSize: 13, letterSpacing: 2 },
+  topTitle: { color: C.neonGreen, fontFamily: FONTS.title, fontWeight: '900', fontSize: 18, letterSpacing: 6 },
+  topClock: { color: C.textDim, fontFamily: FONTS.body, fontSize: 11, letterSpacing: 1, flex: 1, textAlign: 'center' },
+  closeBtn: { color: C.textDim, fontFamily: FONTS.body, fontSize: 13, letterSpacing: 2 },
 
   tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: C.darkGray },
   tab: { flex: 1, paddingVertical: 14, alignItems: 'center' },
   tabActive: { borderBottomWidth: 2, borderBottomColor: C.neonGreen },
-  tabText: { color: C.textDim, fontFamily: 'monospace', fontSize: 11, letterSpacing: 2 },
+  tabText: { color: C.textDim, fontFamily: FONTS.body, fontSize: 11, letterSpacing: 2 },
   tabTextActive: { color: C.neonGreen },
 
   content: { flex: 1, padding: 20 },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  sectionTitle: { color: C.agedWhite, fontFamily: 'monospace', fontWeight: '900', fontSize: 13, letterSpacing: 3, marginBottom: 16 },
-  exportBtn: { color: C.neonGreen, fontFamily: 'monospace', fontSize: 12, letterSpacing: 2 },
+  sectionTitle: { color: C.agedWhite, fontFamily: FONTS.title, fontWeight: '900', fontSize: 13, letterSpacing: 3, marginBottom: 16 },
+  exportBtn: { color: C.neonGreen, fontFamily: FONTS.body, fontSize: 12, letterSpacing: 2 },
 
-  emptyText: { color: C.textDim, fontFamily: 'monospace', fontSize: 13, textAlign: 'center', marginTop: 32 },
+  emptyText: { color: C.textDim, fontFamily: FONTS.body, fontSize: 13, textAlign: 'center', marginTop: 32 },
   rankRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.darkGray },
-  rankPos: { color: C.textDim, fontFamily: 'monospace', fontSize: 14, minWidth: 36 },
+  rankPos: { color: C.textDim, fontFamily: FONTS.body, fontSize: 14, minWidth: 36 },
   rankInfo: { flex: 1 },
-  rankName: { color: C.agedWhite, fontFamily: 'monospace', fontWeight: '700', fontSize: 13 },
-  rankSub: { color: C.textDim, fontFamily: 'monospace', fontSize: 10, marginTop: 2 },
-  rankScore: { color: C.neonGreen, fontFamily: 'monospace', fontWeight: '900', fontSize: 16 },
+  rankName: { color: C.agedWhite, fontFamily: FONTS.body, fontWeight: '700', fontSize: 13 },
+  rankSub: { color: C.textDim, fontFamily: FONTS.body, fontSize: 10, marginTop: 2 },
+  rankScore: { color: C.neonGreen, fontFamily: FONTS.body, fontWeight: '900', fontSize: 16 },
 
   /* header da seção prêmios */
   premiosHeader: {
@@ -643,7 +644,7 @@ const styles = StyleSheet.create({
   },
   addBtnText: {
     color: C.black,
-    fontFamily: 'monospace',
+    fontFamily: FONTS.body,
     fontWeight: '900',
     fontSize: 13,
     letterSpacing: 1,
@@ -664,7 +665,7 @@ const styles = StyleSheet.create({
   },
   premioCardNum: {
     color: C.neonGreen,
-    fontFamily: 'monospace',
+    fontFamily: FONTS.body,
     fontWeight: '900',
     fontSize: 11,
     letterSpacing: 3,
@@ -678,43 +679,43 @@ const styles = StyleSheet.create({
   },
   deleteBtnText: {
     color: C.danger,
-    fontFamily: 'monospace',
+    fontFamily: FONTS.body,
     fontWeight: '700',
     fontSize: 11,
     letterSpacing: 1,
   },
   premioInputRow: { marginBottom: 10 },
-  premioLabel: { color: C.textDim, fontFamily: 'monospace', fontSize: 10, letterSpacing: 2, marginBottom: 4 },
+  premioLabel: { color: C.textDim, fontFamily: FONTS.body, fontSize: 10, letterSpacing: 2, marginBottom: 4 },
   premioInput: {
-    backgroundColor: C.darkGray, color: C.agedWhite, fontFamily: 'monospace',
+    backgroundColor: C.darkGray, color: C.agedWhite, fontFamily: FONTS.body,
     fontSize: 13, padding: 10, borderWidth: 1, borderColor: C.mediumGray,
   },
   premioRangeRow: { flexDirection: 'row', gap: 8 },
   premioInputSmall: {
-    backgroundColor: C.darkGray, color: C.agedWhite, fontFamily: 'monospace',
+    backgroundColor: C.darkGray, color: C.agedWhite, fontFamily: FONTS.body,
     fontSize: 13, padding: 10, borderWidth: 1, borderColor: C.mediumGray,
   },
 
   saveBtn: { backgroundColor: C.neonGreen, padding: 18, alignItems: 'center', marginTop: 8 },
-  saveBtnText: { color: C.black, fontFamily: 'monospace', fontWeight: '900', fontSize: 14, letterSpacing: 3 },
+  saveBtnText: { color: C.black, fontFamily: FONTS.body, fontWeight: '900', fontSize: 14, letterSpacing: 3 },
 
   cfgRow: { marginBottom: 20 },
-  cfgLabel: { color: C.textDim, fontFamily: 'monospace', fontSize: 11, letterSpacing: 2, marginBottom: 6 },
+  cfgLabel: { color: C.textDim, fontFamily: FONTS.body, fontSize: 11, letterSpacing: 2, marginBottom: 6 },
   cfgInput: {
-    backgroundColor: C.darkGray, color: C.agedWhite, fontFamily: 'monospace',
+    backgroundColor: C.darkGray, color: C.agedWhite, fontFamily: FONTS.body,
     fontSize: 16, padding: 12, borderWidth: 1, borderColor: C.mediumGray,
   },
   cfgDivider: { height: 1, backgroundColor: C.darkGray, marginVertical: 20 },
-  cfgNote: { color: C.textDim, fontFamily: 'monospace', fontSize: 11, lineHeight: 18 },
+  cfgNote: { color: C.textDim, fontFamily: FONTS.body, fontSize: 11, lineHeight: 18 },
 
   statusBadge: { borderWidth: 1, borderColor: C.warning, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 2 },
   statusDone:  { borderColor: C.neonGreen },
-  statusText:  { color: C.warning, fontFamily: 'monospace', fontSize: 9, letterSpacing: 1 },
+  statusText:  { color: C.warning, fontFamily: FONTS.body, fontSize: 9, letterSpacing: 1 },
 
   sessaoRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.darkGray },
-  sessaoNome: { color: C.neonGreen, fontFamily: 'monospace', fontWeight: '900', fontSize: 12, letterSpacing: 2, flex: 1, textAlign: 'right' },
+  sessaoNome: { color: C.neonGreen, fontFamily: FONTS.body, fontWeight: '900', fontSize: 12, letterSpacing: 2, flex: 1, textAlign: 'right' },
 
-  dadosNote: { color: C.textDim, fontFamily: 'monospace', fontSize: 11, marginBottom: 14, lineHeight: 17 },
+  dadosNote: { color: C.textDim, fontFamily: FONTS.body, fontSize: 11, marginBottom: 14, lineHeight: 17 },
   dadosBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     borderWidth: 1, borderColor: C.neonGreen,
@@ -722,6 +723,6 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   dadosBtnImport: { borderColor: C.mediumGray },
-  dadosBtnText: { color: C.agedWhite, fontFamily: 'monospace', fontSize: 13 },
-  dadosBtnIcon: { color: C.neonGreen, fontFamily: 'monospace', fontWeight: '900', fontSize: 18 },
+  dadosBtnText: { color: C.agedWhite, fontFamily: FONTS.body, fontSize: 13 },
+  dadosBtnIcon: { color: C.neonGreen, fontFamily: FONTS.body, fontWeight: '900', fontSize: 18 },
 })

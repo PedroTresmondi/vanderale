@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, ImageBackg
 import { C } from '../theme'
 import { B } from '../brand'
 import { wp, hp, fp } from '../scale'
+import { FONTS } from '../fonts'
 import VirtualKeyboard from '../components/VirtualKeyboard'
 import { getCadastroByTelefone } from '../db/storage'
 import { Cadastro } from '../types'
@@ -124,18 +125,18 @@ const s = StyleSheet.create({
 
   // ── Compartilhado ────────────────────────────────────────────────────────────
   backRow: { paddingHorizontal: wp(5), paddingTop: hp(1.5) },
-  back: { color: C.neonGreen, fontFamily: B.font, fontSize: fp(2.4), letterSpacing: 2 },
+  back: { color: C.neonGreen, fontFamily: FONTS.subtitle, fontSize: fp(2.4), letterSpacing: 2 },
 
   // ── Phone Entry ───────────────────────────────────────────────────────────────
   phoneRoot: { flex: 1, backgroundColor: B.bg },
   phoneTop: { flex: 1, justifyContent: 'center', paddingHorizontal: wp(8), paddingBottom: hp(1) },
-  phoneTitle: { fontFamily: B.font, fontWeight: '900', fontSize: fp(5), color: C.neonGreen, letterSpacing: 5, textAlign: 'center', marginTop: hp(2) },
-  phoneSub: { fontFamily: B.font, fontSize: fp(2.2), color: C.agedWhite, textAlign: 'center', marginTop: hp(0.5) },
+  phoneTitle: { fontFamily: FONTS.title, fontWeight: '900', fontSize: fp(5), color: C.neonGreen, letterSpacing: 5, textAlign: 'center', marginTop: hp(2) },
+  phoneSub: { fontFamily: FONTS.subtitle, fontSize: fp(2.2), color: C.agedWhite, textAlign: 'center', marginTop: hp(0.5) },
   phoneInputBox: { borderBottomWidth: 2, borderBottomColor: C.neonGreen, paddingVertical: hp(1.2), marginTop: hp(2) },
-  phoneInput: { fontFamily: B.font, fontSize: fp(5.5), color: C.agedWhite, letterSpacing: 4, textAlign: 'center' },
+  phoneInput: { fontFamily: FONTS.subtitle, fontSize: fp(5.5), color: C.agedWhite, letterSpacing: 4, textAlign: 'center' },
   placeholder: { color: C.textDim, fontSize: fp(3.5) },
-  error: { color: C.danger, fontFamily: B.font, fontSize: fp(2), textAlign: 'center', marginTop: hp(0.5) },
+  error: { color: C.danger, fontFamily: FONTS.subtitle, fontSize: fp(2), textAlign: 'center', marginTop: hp(0.5) },
   confirmBtn: { backgroundColor: C.neonGreen, margin: wp(6), padding: hp(2), alignItems: 'center' },
   btnDis: { opacity: 0.35 },
-  confirmTxt: { color: C.black, fontFamily: B.font, fontWeight: '900', fontSize: fp(3), letterSpacing: 4 },
+  confirmTxt: { color: C.black, fontFamily: FONTS.subtitle, fontWeight: '900', fontSize: fp(3), letterSpacing: 4 },
 })

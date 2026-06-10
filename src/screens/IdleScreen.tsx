@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet, ImageBackground, useWindowDimensions } from 'react-native'
 import { B } from '../brand'
 import { fp } from '../scale'
+import { FONTS } from '../fonts'
 import { getRanking } from '../db/storage'
 import { Partida } from '../types'
 import { BG_RANKING } from '../gameAssets'
@@ -129,6 +130,7 @@ const s = StyleSheet.create({
   startZone: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   rankName: {
     position: 'absolute',
+    fontFamily: FONTS.body,
     fontWeight: '900',
     color: '#1a1a2e',
     letterSpacing: 0.5,
@@ -137,6 +139,7 @@ const s = StyleSheet.create({
   },
   rankScore: {
     position: 'absolute',
+    fontFamily: FONTS.body,
     fontWeight: '900',
     color: '#1a1a2e',
     textAlign: 'right',

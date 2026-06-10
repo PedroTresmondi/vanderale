@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Animated, Dimensions, Platfor
 import { C } from '../theme'
 import { B } from '../brand'
 import { hp, fp } from '../scale'
+import { FONTS } from '../fonts'
 import MemoryCard, { CardData } from '../components/MemoryCard'
 import { Cadastro, Partida, Configuracao } from '../types'
 import { getConfig, savePartida, getSessaoAtiva } from '../db/storage'
@@ -447,11 +448,11 @@ const styles = StyleSheet.create({
     borderWidth: 2, borderColor: '#111', backgroundColor: C.agedWhite,
     paddingHorizontal: fp(1), paddingVertical: fp(0.3), alignItems: 'center',
   },
-  miniLogoLine: { fontFamily: B.font, fontWeight: '900', fontSize: fp(2), color: '#111', letterSpacing: 1, lineHeight: fp(2.6) },
+  miniLogoLine: { fontFamily: FONTS.body, fontWeight: '900', fontSize: fp(2), color: '#111', letterSpacing: 1, lineHeight: fp(2.6) },
   headerDivV: { width: 2, height: hp(6), backgroundColor: C.neonGreen, marginHorizontal: fp(1), opacity: 0.5 },
   headerStat: { flex: 1, alignItems: 'center' },
-  statLabel: { color: C.textDim, fontFamily: B.font, fontSize: fp(1.6), letterSpacing: 1 },
-  statValue: { color: C.agedWhite, fontFamily: B.font, fontWeight: '900', fontSize: fp(3.8), marginTop: fp(0.2) },
+  statLabel: { color: C.textDim, fontFamily: FONTS.body, fontSize: fp(1.6), letterSpacing: 1 },
+  statValue: { color: C.agedWhite, fontFamily: FONTS.body, fontWeight: '900', fontSize: fp(3.8), marginTop: fp(0.2) },
   headerBolt: { color: C.neonGreen, fontSize: fp(3), paddingHorizontal: fp(0.5) },
 
   titleSection: {
@@ -465,16 +466,16 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: fp(1) },
   titleBolt: { color: C.neonGreen, fontSize: fp(3) },
   titleText: {
-    fontFamily: B.font, fontWeight: '900', fontSize: fp(4),
+    fontFamily: FONTS.title, fontWeight: '900', fontSize: fp(4),
     color: C.neonGreen, letterSpacing: 2,
     textShadowColor: C.neonGreen, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8,
   },
-  titleSub: { fontFamily: B.font, fontSize: fp(2), color: C.textDim, letterSpacing: 0.5, marginTop: fp(0.5), textAlign: 'center' },
+  titleSub: { fontFamily: FONTS.body, fontSize: fp(2), color: C.textDim, letterSpacing: 0.5, marginTop: fp(0.5), textAlign: 'center' },
 
   // preview countdown
   previewCountRow: { marginTop: fp(0.5) },
   previewCountText: {
-    fontFamily: B.font, fontWeight: '900', fontSize: fp(5),
+    fontFamily: FONTS.body, fontWeight: '900', fontSize: fp(5),
     color: C.warning,
     textShadowColor: C.warning, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 10,
   },
@@ -496,12 +497,12 @@ const styles = StyleSheet.create({
     borderTopColor: 'rgba(57,255,20,0.2)',
     paddingHorizontal: fp(3),
   },
-  footerPreviewText: { fontFamily: B.font, fontSize: fp(2.5), color: C.agedWhite, letterSpacing: 1 },
+  footerPreviewText: { fontFamily: FONTS.body, fontSize: fp(2.5), color: C.agedWhite, letterSpacing: 1 },
   footerRow: { flexDirection: 'row', alignItems: 'center', gap: fp(1) },
-  dicaLabel: { fontFamily: B.font, fontWeight: '900', fontSize: fp(2.4), color: C.neonGreen, letterSpacing: 3 },
+  dicaLabel: { fontFamily: FONTS.body, fontWeight: '900', fontSize: fp(2.4), color: C.neonGreen, letterSpacing: 3 },
   footerBolt: { color: C.neonGreen, fontSize: fp(2.5) },
-  comboMsg: { fontFamily: B.font, fontWeight: '900', fontSize: fp(2.5), color: C.warning, letterSpacing: 2 },
-  footerText: { fontFamily: B.font, fontSize: fp(1.9), color: C.textDim, textAlign: 'center', letterSpacing: 0.5, marginTop: fp(0.3) },
+  comboMsg: { fontFamily: FONTS.body, fontWeight: '900', fontSize: fp(2.5), color: C.warning, letterSpacing: 2 },
+  footerText: { fontFamily: FONTS.body, fontSize: fp(1.9), color: C.textDim, textAlign: 'center', letterSpacing: 0.5, marginTop: fp(0.3) },
   hopIcon: { fontSize: fp(3), opacity: 0.6, marginTop: fp(0.2) },
 
   /* overlay pop-up de par acertado */
@@ -549,7 +550,7 @@ const styles = StyleSheet.create({
   },
   comboFire:  { fontSize: fp(10), lineHeight: fp(12) },
   comboTitle: {
-    fontFamily: B.font,
+    fontFamily: FONTS.body,
     fontWeight: '900',
     fontSize: fp(13),
     color: C.warning,
@@ -559,7 +560,7 @@ const styles = StyleSheet.create({
     textShadowRadius: 20,
   },
   comboCount: {
-    fontFamily: B.font,
+    fontFamily: FONTS.body,
     fontWeight: '900',
     fontSize: fp(18),
     color: C.neonGreen,
@@ -570,7 +571,7 @@ const styles = StyleSheet.create({
     lineHeight: fp(20),
   },
   comboBonus: {
-    fontFamily: B.font,
+    fontFamily: FONTS.body,
     fontWeight: '900',
     fontSize: fp(5),
     color: C.black,

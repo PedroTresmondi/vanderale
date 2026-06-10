@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { C } from '../theme'
 import { hp, fp } from '../scale'
+import { FONTS } from '../fonts'
 
 type Mode = 'alpha' | 'numeric'
 
@@ -132,7 +133,7 @@ const styles = StyleSheet.create({
   },
   keyText: {
     color: C.agedWhite,
-    fontFamily: 'monospace',
+    fontFamily: FONTS.subtitle,
     fontSize: fp(2.5),
     fontWeight: '700',
   },
@@ -146,7 +147,7 @@ const styles = StyleSheet.create({
   },
   modeBtnText: {
     color: C.black,
-    fontFamily: 'monospace',
+    fontFamily: FONTS.title,
     fontWeight: '900',
     fontSize: fp(2.2),
     letterSpacing: 2,

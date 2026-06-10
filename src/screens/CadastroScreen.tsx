@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'rea
 import { C } from '../theme'
 import { B } from '../brand'
 import { wp, hp, fp } from '../scale'
+import { FONTS } from '../fonts'
 import VirtualKeyboard from '../components/VirtualKeyboard'
 import { saveCadastro, getCadastroByTelefone } from '../db/storage'
 import { Cadastro } from '../types'
@@ -89,15 +90,15 @@ export default function CadastroScreen({ telefone, onComplete, onBack }: Props) 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: B.bg },
   top: { flex: 1, justifyContent: 'center', paddingHorizontal: wp(8) },
-  back: { color: C.neonGreen, fontFamily: B.font, fontSize: fp(2.4), letterSpacing: 2, marginBottom: hp(1) },
-  title: { fontFamily: B.font, fontWeight: '900', fontSize: fp(5), color: C.neonGreen, letterSpacing: 6, textAlign: 'center' },
-  sub: { fontFamily: B.font, fontSize: fp(2.2), color: C.agedWhite, textAlign: 'center', marginTop: hp(0.5) },
-  phone: { fontFamily: B.font, fontSize: fp(2), color: C.textDim, textAlign: 'center', marginTop: hp(0.3), marginBottom: hp(1.5) },
-  label: { fontFamily: B.font, fontSize: fp(2), color: C.textDim, letterSpacing: 3, marginBottom: hp(0.8) },
+  back: { color: C.neonGreen, fontFamily: FONTS.subtitle, fontSize: fp(2.4), letterSpacing: 2, marginBottom: hp(1) },
+  title: { fontFamily: FONTS.title, fontWeight: '900', fontSize: fp(5), color: C.neonGreen, letterSpacing: 6, textAlign: 'center' },
+  sub: { fontFamily: FONTS.subtitle, fontSize: fp(2.2), color: C.agedWhite, textAlign: 'center', marginTop: hp(0.5) },
+  phone: { fontFamily: FONTS.body, fontSize: fp(2), color: C.textDim, textAlign: 'center', marginTop: hp(0.3), marginBottom: hp(1.5) },
+  label: { fontFamily: FONTS.subtitle, fontSize: fp(2), color: C.textDim, letterSpacing: 3, marginBottom: hp(0.8) },
   inputBox: { borderBottomWidth: 2, borderBottomColor: C.neonGreen, paddingVertical: hp(1) },
-  input: { fontFamily: B.font, fontSize: fp(4.5), color: C.agedWhite, letterSpacing: 2, textAlign: 'center', fontWeight: '700' },
+  input: { fontFamily: FONTS.body, fontSize: fp(4.5), color: C.agedWhite, letterSpacing: 2, textAlign: 'center', fontWeight: '700' },
   placeholder: { color: C.textDim, fontSize: fp(3), fontWeight: '400' },
-  error: { color: C.danger, fontFamily: B.font, fontSize: fp(2), textAlign: 'center', marginTop: hp(0.5) },
+  error: { color: C.danger, fontFamily: FONTS.body, fontSize: fp(2), textAlign: 'center', marginTop: hp(0.5) },
   kbWrap: { flex: 0 },
   confirmBtn: { backgroundColor: C.neonGreen, margin: wp(6), padding: hp(2), alignItems: 'center' },
   btnDis: { opacity: 0.35 },

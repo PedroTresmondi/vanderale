@@ -18,7 +18,7 @@ export default function App() {
   const [telefone, setTelefone] = useState('')
   const { width, height } = useWindowDimensions()
 
-  // Garante que html/body/root preencham 100% do viewport no browser
+  // Garante que html/body/root preencham 100% do viewport no browser; carrega fontes customizadas
   useEffect(() => {
     if (Platform.OS === 'web') {
       const el = document.documentElement
@@ -37,6 +37,24 @@ export default function App() {
         root.style.height   = '100%'
         root.style.overflow = 'hidden'
       }
+
+      // Carrega fontes customizadas via @font-face
+      const style = document.createElement('style')
+      style.textContent = `
+        @font-face {
+          font-family: 'Anton';
+          src: url('./assets/fonts/Anton.ttf') format('truetype');
+        }
+        @font-face {
+          font-family: 'JustAnotherHand';
+          src: url('./assets/fonts/JustAnotherHand.ttf') format('truetype');
+        }
+        @font-face {
+          font-family: 'PlayfairDisplay';
+          src: url('./assets/fonts/PlayfairDisplay.ttf') format('truetype');
+        }
+      `
+      document.head.appendChild(style)
     }
   }, [])
 
