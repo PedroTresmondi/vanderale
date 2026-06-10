@@ -12,6 +12,8 @@ export type Cadastro = {
   nome: string
   telefone: string
   dataCadastro: string
+  aceitouLGPD: boolean
+  dataAceiteLGPD: string
 }
 
 // ─── Sessao: agrupa partidas de um período (ex: um dia do evento) ────────────
@@ -62,4 +64,5 @@ export type Configuracao = {
   bonusTempo: number
   pinAdmin: string
   previewTime: number
+  tempoInformativo: number
 }

@@ -23,14 +23,14 @@ export default function App() {
     if (Platform.OS === 'web') {
       const el = document.documentElement
       const bd = document.body
-      el.style.width  = '100%'
-      el.style.height = '100%'
-      el.style.overflow = 'hidden'
-      bd.style.width  = '100%'
-      bd.style.height = '100%'
-      bd.style.overflow = 'hidden'
-      bd.style.margin  = '0'
-      bd.style.padding = '0'
+      ;[el, bd].forEach(node => {
+        node.style.width    = '100%'
+        node.style.height   = '100%'
+        node.style.overflow = 'hidden'
+        node.style.margin   = '0'
+        node.style.padding  = '0'
+        node.style.background = '#0a0a0a'
+      })
       const root = document.getElementById('root')
       if (root) {
         root.style.width    = '100%'
@@ -40,8 +40,13 @@ export default function App() {
     }
   }, [])
 
+  // No web usa 100% do viewport via CSS; no nativo usa as dimensões da janela
+  const rootSize = Platform.OS === 'web'
+    ? ({ width: '100%', height: '100%' } as any)
+    : { width, height }
+
   return (
-    <View style={[styles.root, { width, height }]}>
+    <View style={[styles.root, rootSize]}>
       <StatusBar style="light" backgroundColor={C.black} />
 
       {screen === 'idle' && (

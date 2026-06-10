@@ -545,6 +545,15 @@ export default function DashboardScreen({ onClose }: Props) {
               />
             </View>
             <View style={styles.cfgRow}>
+              <Text style={styles.cfgLabel}>Tempo do pop-up informativo (segundos)</Text>
+              <TextInput
+                style={styles.cfgInput}
+                value={String(config.tempoInformativo ?? 8)}
+                keyboardType="numeric"
+                onChangeText={v => setConfig({ ...config, tempoInformativo: parseInt(v) || 8 })}
+              />
+            </View>
+            <View style={styles.cfgRow}>
               <Text style={styles.cfgLabel}>PIN Admin</Text>
               <TextInput
                 style={styles.cfgInput}

@@ -37,6 +37,7 @@ export const DEFAULT_CONFIG: Configuracao = {
   bonusTempo: 200,
   pinAdmin: '1234',
   previewTime: 5,
+  tempoInformativo: 8,
 }
 
 const DEFAULT_PREMIOS: Premio[] = [
@@ -50,7 +51,14 @@ const DEFAULT_PREMIOS: Premio[] = [
 // ─────────────────────────────────────────────────────────────────────────────
 export async function getCadastros(): Promise<Cadastro[]> {
   const json = await AsyncStorage.getItem(KEYS.CADASTROS)
-  return json ? JSON.parse(json) : []
+  if (!json) return []
+  const list = JSON.parse(json) as any[]
+  // migração: garante campos LGPD em registros antigos
+  return list.map(c => ({
+    aceitouLGPD: false,
+    dataAceiteLGPD: '',
+    ...c,
+  }))
 }
 
 export async function saveCadastro(cadastro: Cadastro): Promise<void> {
@@ -221,7 +229,7 @@ export async function exportCSV(): Promise<string> {
   const sessoes = await getSessoes()
   const sessaoMap = Object.fromEntries(sessoes.map(s => [s.id, s.nome]))
 
-  const header = 'Sessão,Nome,Telefone,Pontuação,Pares,Tempo(s),Data,Prêmio,Status Resgate'
+  const header = 'Sessão,Nome,Telefone,Pontuação,Pares,Tempo(s),Data,Prêmio,Status Resgate,Aceite LGPD,Data Aceite LGPD'
   const rows = partidas
     .sort((a, b) => b.pontuacao - a.pontuacao)
     .map(p => {
@@ -237,6 +245,8 @@ export async function exportCSV(): Promise<string> {
         `"${new Date(p.data).toLocaleString('pt-BR')}"`,
         `"${r?.premioNome ?? ''}"`,
         `"${r?.status ?? ''}"`,
+        c?.aceitouLGPD ? 'sim' : 'não',
+        `"${c?.dataAceiteLGPD ? new Date(c.dataAceiteLGPD).toLocaleString('pt-BR') : ''}"`,
       ].join(',')
     })
   return [header, ...rows].join('\n')

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { View, Text, StyleSheet, Animated, Dimensions, Platform, Image } from 'react-native'
+import { View, Text, TouchableOpacity, StyleSheet, Animated, Dimensions, Platform, Image } from 'react-native'
 import { C } from '../theme'
 import { B } from '../brand'
 import { hp, fp } from '../scale'
@@ -115,12 +115,12 @@ export default function JogoScreen({ cadastro, onFinish }: Props) {
 
   useEffect(() => {
     if (phase !== 'playing' || !config) return
-    const startAt = Date.now()
     timerRef.current = setInterval(() => {
+      if (isPausedRef.current) return   // congelado durante pop-up
       timeLeftRef.current -= 1
       setTimeLeft(timeLeftRef.current)
       if (timeLeftRef.current <= 0) {
-        finish(scoreRef.current, matchedRef.current.length / 2, Math.floor((Date.now() - startAt) / 1000))
+        finish(scoreRef.current, matchedRef.current.length / 2, configRef.current?.tempoMaximo ?? 120)
       }
     }, 1000)
     return () => clearInterval(timerRef.current!)
@@ -128,16 +128,36 @@ export default function JogoScreen({ cadastro, onFinish }: Props) {
 
   // ── Pop-up de par acertado ───────────────────────────────────────
   const [popupImage, setPopupImage] = useState<any>(null)
-  const popupOpacity = useRef(new Animated.Value(0)).current
+  const popupOpacity   = useRef(new Animated.Value(0)).current
+  const popupOpenRef   = useRef(false)
+  const isPausedRef    = useRef(false)
+  const popupTimerRef  = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // função a executar após fechar o último pop-up (ex: finish ao completar todos os pares)
+  const pendingFinishRef = useRef<(() => void) | null>(null)
+
+  const closePopup = useCallback(() => {
+    if (popupTimerRef.current) { clearTimeout(popupTimerRef.current); popupTimerRef.current = null }
+    Animated.timing(popupOpacity, { toValue: 0, duration: 300, useNativeDriver: false }).start(() => {
+      setPopupImage(null)
+      popupOpenRef.current = false
+      isPausedRef.current  = false
+      if (pendingFinishRef.current) {
+        const fn = pendingFinishRef.current
+        pendingFinishRef.current = null
+        fn()
+      }
+    })
+  }, [])
 
   const showPopup = (img: any) => {
+    if (popupTimerRef.current) { clearTimeout(popupTimerRef.current); popupTimerRef.current = null }
     setPopupImage(img)
+    popupOpenRef.current = true
+    isPausedRef.current  = true
     popupOpacity.setValue(0)
-    Animated.sequence([
-      Animated.timing(popupOpacity, { toValue: 1, duration: 200, useNativeDriver: false }),
-      Animated.delay(2200),
-      Animated.timing(popupOpacity, { toValue: 0, duration: 300, useNativeDriver: false }),
-    ]).start(() => setPopupImage(null))
+    Animated.timing(popupOpacity, { toValue: 1, duration: 200, useNativeDriver: false }).start()
+    const tempo = (configRef.current?.tempoInformativo ?? 8) * 1000
+    popupTimerRef.current = setTimeout(closePopup, tempo)
   }
 
   // ── Overlay de COMBO ─────────────────────────────────────────────
@@ -187,7 +207,7 @@ export default function JogoScreen({ cadastro, onFinish }: Props) {
 
   // ── Lógica de clique nas cartas ──────────────────────────────────
   const handleCardPress = (cardId: number) => {
-    if (phase !== 'playing' || locked || finishedRef.current) return
+    if (phase !== 'playing' || locked || finishedRef.current || popupOpenRef.current) return
     if (flipped.includes(cardId) || matchedRef.current.includes(cardId)) return
     if (flipped.length >= 2) return
 
@@ -230,7 +250,11 @@ export default function JogoScreen({ cadastro, onFinish }: Props) {
           const timeBonus = cfg ? Math.round((timeLeftRef.current / cfg.tempoMaximo) * cfg.bonusTempo) : 0
           scoreRef.current += timeBonus
           setScoreDisplay(scoreRef.current)
-          setTimeout(() => finish(scoreRef.current, newMatched.length / 2, cfg ? cfg.tempoMaximo - timeLeftRef.current : 0), 600)
+          const elapsed = cfg ? cfg.tempoMaximo - timeLeftRef.current : 0
+          const finalScore = scoreRef.current
+          const finalPairs = newMatched.length / 2
+          // aguarda o pop-up fechar antes de finalizar
+          pendingFinishRef.current = () => finish(finalScore, finalPairs, elapsed)
         }
       } else {
         // ❌ Erro — zera streak
@@ -353,8 +377,13 @@ export default function JogoScreen({ cadastro, onFinish }: Props) {
 
       {/* ── POP-UP DE PAR ACERTADO ─────────────────────────────────── */}
       {popupImage && (
-        <Animated.View pointerEvents="none" style={[styles.popupOverlay, { opacity: popupOpacity }]}>
-          <Image source={popupImage} style={styles.popupImage} resizeMode="contain" />
+        <Animated.View style={[styles.popupOverlay, { opacity: popupOpacity }]}>
+          <TouchableOpacity style={styles.popupTouchable} onPress={closePopup} activeOpacity={0.95}>
+            <Image source={popupImage} style={styles.popupImage} resizeMode="contain" />
+            <View style={styles.popupHint}>
+              <Text style={styles.popupHintText}>TOQUE PARA CONTINUAR</Text>
+            </View>
+          </TouchableOpacity>
         </Animated.View>
       )}
 
@@ -484,9 +513,29 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.75)',
     zIndex: 98,
   },
+  popupTouchable: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   popupImage: {
     width: '70%',
-    height: '85%',
+    height: '80%',
+  },
+  popupHint: {
+    marginTop: fp(2),
+    borderWidth: 1,
+    borderColor: C.agedWhite,
+    paddingHorizontal: fp(3),
+    paddingVertical: fp(0.8),
+  },
+  popupHintText: {
+    color: C.agedWhite,
+    fontFamily: 'monospace',
+    fontSize: fp(2),
+    letterSpacing: 3,
+    opacity: 0.8,
   },
 
   /* overlay combo */
