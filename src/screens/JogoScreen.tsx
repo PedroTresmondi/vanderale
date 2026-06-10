@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, Animated, Dimensions, Platform, Image } from 'react-native'
-import { C } from '../theme'
+import { View, Text, TouchableOpacity, StyleSheet, Animated, Dimensions, Image, ImageBackground } from 'react-native'
+import { C, R } from '../theme'
 import { B } from '../brand'
-import { hp, fp } from '../scale'
+import { hp, fp, wp } from '../scale'
 import MemoryCard, { CardData } from '../components/MemoryCard'
 import { Cadastro, Partida, Configuracao } from '../types'
 import { getConfig, savePartida, getSessaoAtiva } from '../db/storage'
-import { CARD_ASSETS } from '../gameAssets'
+import { BG_JOGO, CARD_ASSETS } from '../gameAssets'
+import { serifSub, retroButtonText } from '../retro/styles'
 
 // Cada entrada gera 2 cartas: card1 e card2 têm imagens diferentes mas mesmo pairId
 const PAIR_DATA = [
@@ -277,7 +278,6 @@ export default function JogoScreen({ cadastro, onFinish }: Props) {
   const rows: (typeof cards)[] = []
   for (let i = 0; i < cards.length; i += COLS) rows.push(cards.slice(i, i + COLS))
 
-  const timerColor  = timeLeft < 20 ? C.danger : timeLeft < 45 ? C.warning : C.neonGreen
   const mm = String(Math.floor(timeLeft / 60)).padStart(2, '0')
   const ss = String(timeLeft % 60).padStart(2, '0')
 
@@ -287,46 +287,52 @@ export default function JogoScreen({ cadastro, onFinish }: Props) {
   const allIds = cards.map(c => c.id)
 
   return (
-    <View style={styles.container}>
+    <ImageBackground source={BG_JOGO} style={styles.container} resizeMode="cover">
 
       {/* ── HEADER ─────────────────────────────────────────────────── */}
       <View style={styles.header}>
-        <View style={styles.headerLogo}>
+        <View style={styles.logoWrap}>
           <View style={styles.miniLogoBox}>
             {B.logoLines.map((line, i) => (
               <Text key={i} style={styles.miniLogoLine}>{line}</Text>
             ))}
           </View>
         </View>
+
         <View style={styles.headerDivV} />
 
-        <View style={styles.headerStat}>
-          <Text style={styles.statLabel}>PONTOS</Text>
-          <Animated.Text style={[styles.statValue, { transform: [{ scale: scoreAnim }] }]}>
-            {scoreDisplay}
-          </Animated.Text>
-        </View>
+        <View style={styles.statsRow}>
+          <View style={styles.statCol}>
+            <Text style={styles.statLabel}>PONTOS</Text>
+            <Animated.Text style={[styles.statValue, { transform: [{ scale: scoreAnim }] }]}>
+              {scoreDisplay}
+            </Animated.Text>
+          </View>
 
-        <Text style={styles.headerBolt}>⚡</Text>
+          <View style={styles.statSep}>
+            <Text style={styles.headerBolt}>⚡</Text>
+          </View>
 
-        {/* Streak */}
-        <View style={styles.headerStat}>
-          <Text style={styles.statLabel}>COMBO</Text>
-          <Animated.Text style={[styles.statValue, streakDisplay > 1 && { color: C.warning }, { transform: [{ scale: streakAnim }] }]}>
-            {comboLabel}
-          </Animated.Text>
-        </View>
+          <View style={styles.statCol}>
+            <Text style={styles.statLabel}>COMBO</Text>
+            <Animated.Text style={[styles.statValue, { transform: [{ scale: streakAnim }] }]}>
+              {comboLabel}
+            </Animated.Text>
+          </View>
 
-        <Text style={styles.headerBolt}>⚡</Text>
+          <View style={styles.statSep}>
+            <Text style={styles.headerBolt}>⚡</Text>
+          </View>
 
-        <View style={styles.headerStat}>
-          <Text style={styles.statLabel}>PARES</Text>
-          <Text style={styles.statValue}>{matched.length}/{cards.length}</Text>
-        </View>
+          <View style={styles.statCol}>
+            <Text style={styles.statLabel}>PARES</Text>
+            <Text style={styles.statValue}>{matched.length}/{cards.length}</Text>
+          </View>
 
-        <View style={styles.headerStat}>
-          <Text style={styles.statLabel}>TEMPO</Text>
-          <Text style={[styles.statValue, { color: timerColor }]}>{mm}:{ss}</Text>
+          <View style={styles.statCol}>
+            <Text style={styles.statLabel}>TEMPO</Text>
+            <Text style={styles.statValue}>{mm}:{ss}</Text>
+          </View>
         </View>
       </View>
 
@@ -355,8 +361,9 @@ export default function JogoScreen({ cadastro, onFinish }: Props) {
         )}
       </View>
 
-      {/* ── GRID ───────────────────────────────────────────────────── */}
-      <View style={styles.grid}>
+      {/* ── GRID (cartas intactas — só moldura retro) ──────────────── */}
+      <View style={styles.gridFrame}>
+        <View style={styles.grid}>
         {rows.map((row, ri) => (
           <View key={ri} style={styles.gridRow}>
             {row.map(card => (
@@ -373,6 +380,7 @@ export default function JogoScreen({ cadastro, onFinish }: Props) {
             ))}
           </View>
         ))}
+        </View>
       </View>
 
       {/* ── POP-UP DE PAR ACERTADO ─────────────────────────────────── */}
@@ -408,7 +416,7 @@ export default function JogoScreen({ cadastro, onFinish }: Props) {
       <View style={styles.footer}>
         {phase === 'preview' ? (
           <Text style={styles.footerPreviewText}>
-            As cartas vão virar em <Text style={{ color: C.warning, fontWeight: '900' }}>{previewCount}s</Text>… prepare-se!
+            As cartas vão virar em <Text style={styles.footerPreviewHighlight}>{previewCount}s</Text>… prepare-se!
           </Text>
         ) : (
           <>
@@ -426,91 +434,144 @@ export default function JogoScreen({ cadastro, onFinish }: Props) {
         )}
         <Text style={styles.hopIcon}>🌿</Text>
       </View>
-    </View>
+    </ImageBackground>
   )
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: B.bg },
+  container: { flex: 1, backgroundColor: R.dark },
 
   header: {
     height: hp(11),
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#111',
-    borderBottomWidth: 2,
-    borderBottomColor: C.neonGreen,
-    paddingHorizontal: fp(1.5),
+    paddingHorizontal: fp(2),
+    paddingVertical: fp(0.5),
   },
-  headerLogo: { paddingHorizontal: fp(0.5) },
+  logoWrap: {
+    paddingRight: fp(0.5),
+  },
   miniLogoBox: {
-    borderWidth: 2, borderColor: '#111', backgroundColor: C.agedWhite,
-    paddingHorizontal: fp(1), paddingVertical: fp(0.3), alignItems: 'center',
+    borderWidth: 3,
+    borderColor: R.pink,
+    backgroundColor: R.yellow,
+    paddingHorizontal: fp(1.2),
+    paddingVertical: fp(0.5),
+    alignItems: 'center',
   },
-  miniLogoLine: { fontFamily: B.font, fontWeight: '900', fontSize: fp(2), color: '#111', letterSpacing: 1, lineHeight: fp(2.6) },
-  headerDivV: { width: 2, height: hp(6), backgroundColor: C.neonGreen, marginHorizontal: fp(1), opacity: 0.5 },
-  headerStat: { flex: 1, alignItems: 'center' },
-  statLabel: { color: C.textDim, fontFamily: B.font, fontSize: fp(1.6), letterSpacing: 1 },
-  statValue: { color: C.agedWhite, fontFamily: B.font, fontWeight: '900', fontSize: fp(3.8), marginTop: fp(0.2) },
-  headerBolt: { color: C.neonGreen, fontSize: fp(3), paddingHorizontal: fp(0.5) },
+  miniLogoLine: {
+    fontFamily: B.font,
+    fontWeight: B.fontWeight,
+    fontSize: fp(2.4),
+    color: R.cream,
+    letterSpacing: 1,
+    lineHeight: fp(3.1),
+    textTransform: 'uppercase',
+  },
+  headerDivV: {
+    width: 3,
+    height: hp(7),
+    backgroundColor: R.yellow,
+    marginHorizontal: fp(1.5),
+    opacity: 0.9,
+  },
+  statsRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  statCol: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statSep: {
+    width: fp(2.6),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statLabel: {
+    color: R.cream,
+    fontFamily: B.font,
+    fontSize: fp(2.4),
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    textAlign: 'center',
+  },
+  statValue: {
+    color: R.yellow,
+    fontFamily: B.font,
+    fontSize: fp(4.2),
+    marginTop: fp(0.2),
+    textTransform: 'uppercase',
+    textAlign: 'center',
+  },
+  headerBolt: {
+    color: R.pink,
+    fontSize: fp(3.2),
+    lineHeight: fp(3.6),
+  },
 
   titleSection: {
     height: hp(11),
     alignItems: 'center',
     justifyContent: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(57,255,20,0.2)',
     paddingHorizontal: fp(2),
   },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: fp(1) },
-  titleBolt: { color: C.neonGreen, fontSize: fp(3) },
+  titleBolt: { color: R.yellow, fontSize: fp(3.6) },
   titleText: {
-    fontFamily: B.font, fontWeight: '900', fontSize: fp(4),
-    color: C.neonGreen, letterSpacing: 2,
-    textShadowColor: C.neonGreen, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8,
+    fontFamily: B.font, fontSize: fp(4.8),
+    color: R.cream, letterSpacing: 2, textTransform: 'uppercase',
+    textShadowColor: R.coral, textShadowOffset: { width: 3, height: 3 }, textShadowRadius: 0,
   },
-  titleSub: { fontFamily: B.font, fontSize: fp(2), color: C.textDim, letterSpacing: 0.5, marginTop: fp(0.5), textAlign: 'center' },
+  titleSub: { ...serifSub, fontSize: fp(2.4), letterSpacing: 0.5, marginTop: fp(0.6) },
 
-  // preview countdown
-  previewCountRow: { marginTop: fp(0.5) },
+  previewCountRow: { marginTop: fp(0.6) },
   previewCountText: {
-    fontFamily: B.font, fontWeight: '900', fontSize: fp(5),
-    color: C.warning,
-    textShadowColor: C.warning, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 10,
+    fontFamily: B.font, fontSize: fp(6),
+    color: R.yellow, textTransform: 'uppercase',
+    textShadowColor: R.coral, textShadowOffset: { width: 3, height: 3 }, textShadowRadius: 0,
   },
 
+  gridFrame: {
+    flex: 1,
+    marginHorizontal: wp(2),
+    marginVertical: hp(0.5),
+    borderRadius: 16,
+    backgroundColor: 'rgba(5,5,5,0.45)',
+    padding: 6,
+  },
   grid: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingVertical: 16,
   },
-  gridRow: { flexDirection: 'row', justifyContent: 'center' },
+  gridRow: { flexDirection: 'row', justifyContent: 'center', marginBottom: 80 },
 
   footer: {
     height: hp(10),
     alignItems: 'center',
     justifyContent: 'center',
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(57,255,20,0.2)',
     paddingHorizontal: fp(3),
   },
-  footerPreviewText: { fontFamily: B.font, fontSize: fp(2.5), color: C.agedWhite, letterSpacing: 1 },
+  footerPreviewText: { ...serifSub, fontSize: fp(3), letterSpacing: 1 },
+  footerPreviewHighlight: { fontFamily: B.font, fontSize: fp(3), color: R.yellow, letterSpacing: 1, textTransform: 'uppercase' },
   footerRow: { flexDirection: 'row', alignItems: 'center', gap: fp(1) },
-  dicaLabel: { fontFamily: B.font, fontWeight: '900', fontSize: fp(2.4), color: C.neonGreen, letterSpacing: 3 },
-  footerBolt: { color: C.neonGreen, fontSize: fp(2.5) },
-  comboMsg: { fontFamily: B.font, fontWeight: '900', fontSize: fp(2.5), color: C.warning, letterSpacing: 2 },
-  footerText: { fontFamily: B.font, fontSize: fp(1.9), color: C.textDim, textAlign: 'center', letterSpacing: 0.5, marginTop: fp(0.3) },
-  hopIcon: { fontSize: fp(3), opacity: 0.6, marginTop: fp(0.2) },
+  dicaLabel: { ...retroButtonText, fontSize: fp(2.9), color: R.yellow, letterSpacing: 3 },
+  footerBolt: { color: R.pink, fontSize: fp(3) },
+  comboMsg: { fontFamily: B.font, fontSize: fp(3.4), color: R.yellow, letterSpacing: 1, textTransform: 'uppercase' },
+  footerText: { ...serifSub, fontSize: fp(2.3), letterSpacing: 0.5, marginTop: fp(0.4) },
+  hopIcon: { fontSize: fp(3.6), opacity: 0.8, marginTop: fp(0.3) },
 
-  /* overlay pop-up de par acertado */
   popupOverlay: {
     position: 'absolute',
     top: 0, left: 0, right: 0, bottom: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.75)',
+    backgroundColor: 'rgba(5,5,5,0.82)',
     zIndex: 98,
   },
   popupTouchable: {
@@ -519,64 +580,46 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  popupImage: {
-    width: '70%',
-    height: '80%',
-  },
+  popupImage: { width: '70%', height: '80%' },
   popupHint: {
     marginTop: fp(2),
-    borderWidth: 1,
-    borderColor: C.agedWhite,
+    borderWidth: 4,
+    borderColor: R.navy,
+    backgroundColor: R.cream,
     paddingHorizontal: fp(3),
     paddingVertical: fp(0.8),
+    borderRadius: 12,
   },
-  popupHintText: {
-    color: C.agedWhite,
-    fontFamily: 'monospace',
-    fontSize: fp(2),
-    letterSpacing: 3,
-    opacity: 0.8,
-  },
+  popupHintText: { ...retroButtonText, fontSize: fp(2.4) },
 
-  /* overlay combo */
   comboOverlay: {
     position: 'absolute',
     top: 0, left: 0, right: 0, bottom: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.55)',
+    backgroundColor: 'rgba(5,5,5,0.65)',
     zIndex: 99,
   },
-  comboFire:  { fontSize: fp(10), lineHeight: fp(12) },
+  comboFire:  { fontSize: fp(12), lineHeight: fp(14) },
   comboTitle: {
-    fontFamily: B.font,
-    fontWeight: '900',
-    fontSize: fp(13),
-    color: C.warning,
-    letterSpacing: 6,
-    textShadowColor: C.warning,
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 20,
+    fontFamily: B.font, fontSize: fp(16),
+    color: R.yellow, letterSpacing: 6, textTransform: 'uppercase',
+    textShadowColor: R.coral, textShadowOffset: { width: 4, height: 4 }, textShadowRadius: 0,
   },
   comboCount: {
-    fontFamily: B.font,
-    fontWeight: '900',
-    fontSize: fp(18),
-    color: C.neonGreen,
-    letterSpacing: 4,
-    textShadowColor: C.neonGreen,
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 24,
-    lineHeight: fp(20),
+    fontFamily: B.font, fontSize: fp(22),
+    color: R.cream, letterSpacing: 4, textTransform: 'uppercase',
+    textShadowColor: R.pink, textShadowOffset: { width: 3, height: 3 }, textShadowRadius: 0,
+    lineHeight: fp(24),
   },
   comboBonus: {
-    fontFamily: B.font,
-    fontWeight: '900',
-    fontSize: fp(5),
-    color: C.black,
+    ...retroButtonText,
+    fontSize: fp(6),
     letterSpacing: 3,
     marginTop: fp(1),
-    backgroundColor: C.neonGreen,
+    backgroundColor: R.yellow,
+    borderWidth: 3,
+    borderColor: R.navy,
     paddingHorizontal: fp(3),
     paddingVertical: fp(1),
   },

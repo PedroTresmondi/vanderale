@@ -11,27 +11,29 @@
  *                            fontFamily: B.font
  */
 
-import { ImageSourcePropType } from 'react-native'
+import { ImageSourcePropType, Platform, TextStyle } from 'react-native'
 
 export const B = {
   // ─── TIPOGRAFIA ─────────────────────────────────────────────────────────────
   //
-  // Valor atual: 'monospace'  →  usa a fonte padrão do sistema operacional.
+  // Fonte única do app — Anton (assets/fonts/Anton.ttf).
+  // Carregada via expo-font (useAppFonts) em todas as plataformas, inclusive web.
   //
-  // Para usar uma fonte customizada do designer:
-  //   1. Coloque o arquivo .ttf (ou .otf) dentro de  assets/fonts/
-  //   2. No app.json, dentro de "expo" adicione:
-  //        "fonts": [{ "name": "MinhaFonte", "path": "./assets/fonts/MinhaFonte.ttf" }]
-  //   3. Mude a linha abaixo para:  font: 'MinhaFonte',
-  //
-  font: 'monospace',
+  font: 'Anton',
+  /** Anton só tem peso regular; no web, pesos 700/900 causam fallback para fonte do sistema. */
+  fontWeight: Platform.select({ web: '400', default: '900' }) as TextStyle['fontWeight'],
+  fontWeightMedium: Platform.select({ web: '400', default: '700' }) as TextStyle['fontWeight'],
+  /** @deprecated alias — use B.font */
+  fontHand: 'Anton',
+  /** @deprecated alias — use B.font */
+  fontSerif: 'Anton',
 
   // ─── COR DE FUNDO ───────────────────────────────────────────────────────────
   //
   // Cor escura usada como fundo em todas as telas do jogo.
   // Se for usar bgImage (abaixo), essa cor fica atrás enquanto a imagem carrega.
   //
-  bg: '#0d1408',
+  bg: '#050505',
 
   // ─── IMAGEM DE FUNDO ────────────────────────────────────────────────────────
   //

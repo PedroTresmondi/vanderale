@@ -11,6 +11,7 @@ export type Cadastro = {
   id: string
   nome: string
   telefone: string
+  dataNascimento: string
   dataCadastro: string
   aceitouLGPD: boolean
   dataAceiteLGPD: string

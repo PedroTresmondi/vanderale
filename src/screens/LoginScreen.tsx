@@ -1,141 +1,229 @@
 import React, { useState } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, ImageBackground } from 'react-native'
-import { C } from '../theme'
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+  ImageBackground,
+  useWindowDimensions,
+} from 'react-native'
+import { R } from '../theme'
 import { B } from '../brand'
 import { wp, hp, fp } from '../scale'
 import VirtualKeyboard from '../components/VirtualKeyboard'
+import KeyboardDock, { KEYBOARD_DOCK_PADDING } from '../components/KeyboardDock'
+import BlurModal from '../components/BlurModal'
+import ScreenTransition from '../components/ScreenTransition'
+import CadastroScreen from './CadastroScreen'
 import { getCadastroByTelefone } from '../db/storage'
 import { Cadastro } from '../types'
+import { RetroButton, RetroPanel } from '../components/retro'
+import { S, serifSubDark, handLabel } from '../retro/styles'
 import { BG_LOGIN } from '../gameAssets'
+
+const IMG_W = 1080
+const IMG_H = 1920
+
+const BTN_LEFT_X = 187.4
+const BTN_RIGHT_X = 195.4
+const BTN_HEIGHT = 142.736
+const CADASTRAR_TOP_Y = 1330.87
+const JA_TENHO_TOP_Y = 1494.51
+
+function useCoverTransform() {
+  const { width: sw, height: sh } = useWindowDimensions()
+  const scale = Math.max(sw / IMG_W, sh / IMG_H)
+  const offsetX = (sw - IMG_W * scale) / 2
+  const offsetY = (sh - IMG_H * scale) / 2
+  return { scale, offsetX, offsetY, sw, sh }
+}
+
+type ModalMode = 'none' | 'phone' | 'cadastro'
 
 type Props = {
   onExistingCadastro: (cadastro: Cadastro) => void
+  onCadastro: () => void
   onNewCadastro: (telefone: string) => void
   onBack: () => void
 }
 
-// ─── Entrada de telefone (sem arte do designer — tela de input puro) ──────────
 function PhoneEntry({ onConfirm, onBack }: { onConfirm: (t: string) => void; onBack: () => void }) {
   const [tel, setTel] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
   const go = async () => {
-    if (tel.length < 8) { setError('Mínimo 8 dígitos'); return }
-    setError(''); setLoading(true)
-    try { await onConfirm(tel) } finally { setLoading(false) }
+    if (tel.length < 8) {
+      setError('Mínimo 8 dígitos')
+      return
+    }
+    setError('')
+    setLoading(true)
+    try {
+      await onConfirm(tel)
+    } finally {
+      setLoading(false)
+    }
   }
 
   const display = tel.replace(/^(\d{2})(\d)/, '($1) $2').replace(/(\d{5})(\d)/, '$1-$2').slice(0, 15)
 
   return (
-    <View style={s.phoneRoot}>
+    <View style={s.modalInner}>
       <TouchableOpacity style={s.backRow} onPress={onBack}>
         <Text style={s.back}>← VOLTAR</Text>
       </TouchableOpacity>
-      <View style={s.phoneTop}>
-        <Text style={s.phoneTitle}>SEU TELEFONE</Text>
-        <Text style={s.phoneSub}>Digite para identificar seu cadastro</Text>
-        <View style={s.phoneInputBox}>
-          <Text style={[s.phoneInput, tel.length === 0 && s.placeholder]}>
-            {tel.length > 0 ? display : '(00) 00000-0000'}
-          </Text>
-        </View>
-        {error ? <Text style={s.error}>{error}</Text> : null}
-      </View>
-      <View>
+
+      <ScrollView
+        contentContainerStyle={[s.formScroll, { paddingBottom: KEYBOARD_DOCK_PADDING }]}
+        keyboardShouldPersistTaps="handled"
+      >
+        <RetroPanel style={s.panel}>
+          <Text style={s.panelTitle}>Seu Telefone</Text>
+          <Text style={[serifSubDark, s.subtitle]}>Digite para identificar seu cadastro</Text>
+          <Text style={handLabel}>~ só os números ~</Text>
+
+          <View style={[S.creamInput, { marginTop: hp(2) }]}>
+            <Text style={[S.creamInputText, tel.length === 0 && s.placeholder]}>
+              {tel.length > 0 ? display : '(00) 00000-0000'}
+            </Text>
+          </View>
+          {error ? <Text style={s.error}>{error}</Text> : null}
+        </RetroPanel>
+      </ScrollView>
+
+      <KeyboardDock>
+        <RetroButton
+          label="Entrar →"
+          onPress={go}
+          disabled={loading || tel.length < 8}
+          loading={loading}
+          style={{ marginHorizontal: wp(5), marginBottom: hp(0.6) }}
+        />
         <VirtualKeyboard value={tel} onChange={setTel} maxLength={11} mode="numeric" />
-        <TouchableOpacity
-          style={[s.confirmBtn, (loading || tel.length < 8) && s.btnDis]}
-          onPress={go} disabled={loading || tel.length < 8}
-        >
-          {loading
-            ? <ActivityIndicator color={C.black} />
-            : <Text style={s.confirmTxt}>ENTRAR →</Text>
-          }
-        </TouchableOpacity>
-      </View>
+      </KeyboardDock>
     </View>
   )
 }
 
-// ─── Tela de boas-vindas (usa arte do designer como fundo) ───────────────────
-export default function LoginScreen({ onExistingCadastro, onNewCadastro, onBack }: Props) {
-  const [mode, setMode] = useState<'welcome' | 'phone'>('welcome')
+export default function LoginScreen({ onExistingCadastro, onCadastro, onNewCadastro, onBack }: Props) {
+  const [modal, setModal] = useState<ModalMode>('none')
+  const [cadastroTel, setCadastroTel] = useState('')
+  const { scale, offsetX, offsetY, sw } = useCoverTransform()
+
+  const closeModal = () => setModal('none')
+
+  const openCadastro = (tel = '') => {
+    setCadastroTel(tel)
+    setModal('cadastro')
+    if (tel) onNewCadastro(tel)
+    else onCadastro()
+  }
 
   const handlePhone = async (tel: string) => {
     const ex = await getCadastroByTelefone(tel)
-    ex ? onExistingCadastro(ex) : onNewCadastro(tel)
+    if (ex) {
+      closeModal()
+      onExistingCadastro(ex)
+    } else {
+      openCadastro(tel)
+    }
   }
 
-  if (mode === 'phone') {
-    return <PhoneEntry onConfirm={handlePhone} onBack={() => setMode('welcome')} />
+  const handleCadastroComplete = (c: Cadastro) => {
+    closeModal()
+    onExistingCadastro(c)
   }
 
-  // ── WELCOME: imagem do designer + botões invisíveis sobrepostos ──────────────
-  // Ajuste CADASTRAR_TOP_HP / CADASTRO_TOP_HP se os botões não estiverem alinhados
-  const CADASTRAR_TOP_HP    = 67.5   // % do topo onde começa o botão CADASTRAR
-  const CADASTRAR_H_HP      = 9.0    // altura do botão
-  const JA_TENHO_TOP_HP     = 78.5   // % do topo onde começa o botão JÁ TENHO CADASTRO
-  const JA_TENHO_H_HP       = 9.0
+  const btnLeft = BTN_LEFT_X * scale + offsetX
+  const btnRight = BTN_RIGHT_X * scale + offsetX
+  const btnWidth = sw - btnLeft - btnRight
+  const btnHeight = BTN_HEIGHT * scale
+  const cadastrarTop = CADASTRAR_TOP_Y * scale + offsetY
+  const jaTenhoTop = JA_TENHO_TOP_Y * scale + offsetY
+
+  const hotspotStyle = {
+    position: 'absolute' as const,
+    left: btnLeft,
+    width: btnWidth,
+    height: btnHeight,
+  }
 
   return (
-    <ImageBackground source={BG_LOGIN} style={s.root} resizeMode="cover">
+    <>
+      <ImageBackground source={BG_LOGIN} style={s.root} resizeMode="cover">
+        <TouchableOpacity style={s.backRow} onPress={onBack}>
+          <Text style={s.back}>← VOLTAR</Text>
+        </TouchableOpacity>
 
-      {/* Botão VOLTAR — topo esquerdo */}
-      <TouchableOpacity style={s.backRow} onPress={onBack}>
-        <Text style={s.back}>← VOLTAR</Text>
-      </TouchableOpacity>
+        <TouchableOpacity
+          style={[hotspotStyle, { top: cadastrarTop }]}
+          onPress={() => openCadastro()}
+          activeOpacity={1}
+          accessibilityLabel="Cadastrar"
+        />
 
-      {/* Área invisível sobre o botão CADASTRAR da imagem */}
-      <TouchableOpacity
-        style={[s.imgBtn, {
-          top: hp(CADASTRAR_TOP_HP),
-          height: hp(CADASTRAR_H_HP),
-        }]}
-        onPress={() => setMode('phone')}
-        activeOpacity={0.18}
-      />
+        <TouchableOpacity
+          style={[hotspotStyle, { top: jaTenhoTop }]}
+          onPress={() => setModal('phone')}
+          activeOpacity={1}
+          accessibilityLabel="Já tenho cadastro"
+        />
+      </ImageBackground>
 
-      {/* Área invisível sobre o botão JÁ TENHO CADASTRO da imagem */}
-      <TouchableOpacity
-        style={[s.imgBtn, {
-          top: hp(JA_TENHO_TOP_HP),
-          height: hp(JA_TENHO_H_HP),
-        }]}
-        onPress={() => setMode('phone')}
-        activeOpacity={0.18}
-      />
+      <BlurModal visible={modal === 'phone'} onClose={closeModal}>
+        {modal === 'phone' && (
+          <ScreenTransition screenKey="phone">
+            <PhoneEntry onConfirm={handlePhone} onBack={closeModal} />
+          </ScreenTransition>
+        )}
+      </BlurModal>
 
-    </ImageBackground>
+      <BlurModal visible={modal === 'cadastro'} onClose={closeModal}>
+        {modal === 'cadastro' && (
+          <ScreenTransition screenKey={`cadastro-${cadastroTel}`}>
+            <CadastroScreen
+              telefone={cadastroTel}
+              asModal
+              onComplete={handleCadastroComplete}
+              onBack={closeModal}
+            />
+          </ScreenTransition>
+        )}
+      </BlurModal>
+    </>
   )
 }
 
 const s = StyleSheet.create({
-  // ── Welcome ──────────────────────────────────────────────────────────────────
   root: { flex: 1 },
-
-  // Botão invisível posicionado sobre a arte do designer
-  imgBtn: {
-    position: 'absolute',
-    left: wp(8),
-    right: wp(8),
+  modalInner: { flex: 1 },
+  backRow: { paddingHorizontal: wp(5), paddingTop: hp(1.5), zIndex: 5 },
+  back: { color: R.yellow, fontFamily: B.font, fontSize: fp(2.4), letterSpacing: 2, textTransform: 'uppercase' },
+  formScroll: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingHorizontal: wp(5),
+    paddingVertical: hp(1),
   },
-
-  // ── Compartilhado ────────────────────────────────────────────────────────────
-  backRow: { paddingHorizontal: wp(5), paddingTop: hp(1.5) },
-  back: { color: C.neonGreen, fontFamily: B.font, fontSize: fp(2.4), letterSpacing: 2 },
-
-  // ── Phone Entry ───────────────────────────────────────────────────────────────
-  phoneRoot: { flex: 1, backgroundColor: B.bg },
-  phoneTop: { flex: 1, justifyContent: 'center', paddingHorizontal: wp(8), paddingBottom: hp(1) },
-  phoneTitle: { fontFamily: B.font, fontWeight: '900', fontSize: fp(5), color: C.neonGreen, letterSpacing: 5, textAlign: 'center', marginTop: hp(2) },
-  phoneSub: { fontFamily: B.font, fontSize: fp(2.2), color: C.agedWhite, textAlign: 'center', marginTop: hp(0.5) },
-  phoneInputBox: { borderBottomWidth: 2, borderBottomColor: C.neonGreen, paddingVertical: hp(1.2), marginTop: hp(2) },
-  phoneInput: { fontFamily: B.font, fontSize: fp(5.5), color: C.agedWhite, letterSpacing: 4, textAlign: 'center' },
-  placeholder: { color: C.textDim, fontSize: fp(3.5) },
-  error: { color: C.danger, fontFamily: B.font, fontSize: fp(2), textAlign: 'center', marginTop: hp(0.5) },
-  confirmBtn: { backgroundColor: C.neonGreen, margin: wp(6), padding: hp(2), alignItems: 'center' },
-  btnDis: { opacity: 0.35 },
-  confirmTxt: { color: C.black, fontFamily: B.font, fontWeight: '900', fontSize: fp(3), letterSpacing: 4 },
+  panel: { width: '100%' },
+  panelTitle: {
+    width: '100%',
+    textAlign: 'center',
+    alignSelf: 'center',
+    fontFamily: B.font,
+    fontWeight: B.fontWeight,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    fontSize: fp(4.5),
+    color: R.navy,
+    textShadowColor: R.yellow,
+    textShadowOffset: { width: 2, height: 2 },
+    textShadowRadius: 0,
+    marginBottom: hp(0.5),
+  },
+  subtitle: { marginTop: hp(0.5) },
+  placeholder: { color: '#9a8f7a', opacity: 0.7 },
+  error: { color: R.coral, fontFamily: B.font, fontSize: fp(2.4), textAlign: 'center', marginTop: hp(1), letterSpacing: 0.5, textTransform: 'uppercase' },
 })

@@ -55,6 +55,7 @@ export async function getCadastros(): Promise<Cadastro[]> {
   const list = JSON.parse(json) as any[]
   // migração: garante campos LGPD em registros antigos
   return list.map(c => ({
+    dataNascimento: '',
     aceitouLGPD: false,
     dataAceiteLGPD: '',
     ...c,
@@ -229,7 +230,7 @@ export async function exportCSV(): Promise<string> {
   const sessoes = await getSessoes()
   const sessaoMap = Object.fromEntries(sessoes.map(s => [s.id, s.nome]))
 
-  const header = 'Sessão,Nome,Telefone,Pontuação,Pares,Tempo(s),Data,Prêmio,Status Resgate,Aceite LGPD,Data Aceite LGPD'
+  const header = 'Sessão,Nome,Telefone,Data Nascimento,Pontuação,Pares,Tempo(s),Data,Prêmio,Status Resgate,Aceite LGPD,Data Aceite LGPD'
   const rows = partidas
     .sort((a, b) => b.pontuacao - a.pontuacao)
     .map(p => {
@@ -239,6 +240,7 @@ export async function exportCSV(): Promise<string> {
         `"${sessaoMap[p.sessaoId] ?? p.sessaoId}"`,
         `"${c?.nome ?? ''}"`,
         `"${c?.telefone ?? ''}"`,
+        `"${c?.dataNascimento ?? ''}"`,
         p.pontuacao,
         p.pares,
         p.tempo,

@@ -3,8 +3,11 @@ import {
   View, Text, TouchableOpacity, StyleSheet, ScrollView,
   TextInput, Alert, Platform,
 } from 'react-native'
-import { C } from '../theme'
+import { C, R } from '../theme'
+import { B } from '../brand'
+import { wp, hp, fp } from '../scale'
 import VirtualKeyboard from '../components/VirtualKeyboard'
+import { RetroBackground, RetroTitle, RetroButton } from '../components/retro'
 import {
   getPartidasComCadastro, getCadastros, getPremios, savePremios,
   getConfig, saveConfig, exportCSV, getResgates,
@@ -38,29 +41,34 @@ function PinScreen({ onUnlock, onCancel }: { onUnlock: () => void; onCancel: () 
   }
 
   return (
-    <View style={styles.container}>
-      <TouchableOpacity style={styles.backBtn} onPress={onCancel}>
-        <Text style={styles.backText}>← CANCELAR</Text>
-      </TouchableOpacity>
-      <View style={styles.pinHeader}>
-        <Text style={styles.pinTitle}>ADMIN</Text>
-        <Text style={styles.pinSubtitle}>Digite o PIN de acesso</Text>
+    <RetroBackground decor={false}>
+      <View style={styles.container}>
+        <TouchableOpacity style={styles.backBtn} onPress={onCancel}>
+          <Text style={styles.backText}>← CANCELAR</Text>
+        </TouchableOpacity>
+        <View style={styles.pinContent}>
+          <View style={styles.pinHeader}>
+            <RetroTitle size="sm">Admin</RetroTitle>
+            <Text style={styles.pinSubtitle}>Digite o PIN de acesso</Text>
+          </View>
+          <View style={styles.pinDisplay}>
+            {[0,1,2,3].map(i => (
+              <View key={i} style={[styles.pinDot, pin.length > i && styles.pinDotFilled, error && styles.pinDotError]} />
+            ))}
+          </View>
+          {error && <Text style={styles.pinError}>PIN incorreto</Text>}
+        </View>
+        <View style={styles.keyboardDock}>
+          <VirtualKeyboard value={pin} onChange={v => { setPin(v); setError(false) }} maxLength={4} mode="numeric" />
+          <RetroButton
+            label="Entrar"
+            onPress={tryPin}
+            disabled={pin.length < 4}
+            style={{ marginHorizontal: wp(5), marginTop: hp(1), marginBottom: hp(1.2) }}
+          />
+        </View>
       </View>
-      <View style={styles.pinDisplay}>
-        {[0,1,2,3].map(i => (
-          <View key={i} style={[styles.pinDot, pin.length > i && styles.pinDotFilled, error && styles.pinDotError]} />
-        ))}
-      </View>
-      {error && <Text style={styles.pinError}>PIN incorreto</Text>}
-      <VirtualKeyboard value={pin} onChange={v => { setPin(v); setError(false) }} maxLength={4} mode="numeric" />
-      <TouchableOpacity
-        style={[styles.confirmBtn, pin.length < 4 && styles.btnDisabled]}
-        onPress={tryPin}
-        disabled={pin.length < 4}
-      >
-        <Text style={styles.confirmBtnText}>ENTRAR</Text>
-      </TouchableOpacity>
-    </View>
+    </RetroBackground>
   )
 }
 
@@ -208,6 +216,7 @@ export default function DashboardScreen({ onClose }: Props) {
   }
 
   return (
+    <RetroBackground decor={false}>
     <View style={styles.container}>
       <View style={styles.topBar}>
         <Text style={styles.topTitle}>DASHBOARD</Text>
@@ -245,7 +254,7 @@ export default function DashboardScreen({ onClose }: Props) {
                   ? <Text style={styles.emptyText}>Sem partidas nesta sessão.</Text>
                   : rankHistorico.map((p, i) => (
                     <View key={p.id} style={styles.rankRow}>
-                      <Text style={[styles.rankPos, i < 3 && { color: C.neonGreen }]}>
+                      <Text style={[styles.rankPos, i < 3 && { color: R.yellow }]}>
                         {i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i+1}.`}
                       </Text>
                       <View style={styles.rankInfo}>
@@ -286,7 +295,7 @@ export default function DashboardScreen({ onClose }: Props) {
                       return ativa ? p.sessaoId === ativa.id : true
                     }).slice(0, 50).map((p, i) => (
                     <View key={p.id} style={styles.rankRow}>
-                      <Text style={[styles.rankPos, i < 3 && { color: C.neonGreen }]}>
+                      <Text style={[styles.rankPos, i < 3 && { color: R.yellow }]}>
                         {i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i+1}.`}
                       </Text>
                       <View style={styles.rankInfo}>
@@ -578,150 +587,126 @@ export default function DashboardScreen({ onClose }: Props) {
         )}
       </ScrollView>
     </View>
+    </RetroBackground>
   )
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.black },
+  container: { flex: 1, backgroundColor: 'transparent' },
   backBtn: { padding: 20 },
-  backText: { color: C.neonGreen, fontFamily: 'monospace', fontSize: 13, letterSpacing: 2 },
+  backText: { color: R.yellow, fontFamily: B.font, fontSize: 13, letterSpacing: 2, textTransform: 'uppercase' },
+  pinContent: { flex: 1, justifyContent: 'center' },
   pinHeader: { alignItems: 'center', paddingVertical: 32 },
-  pinTitle: { color: C.neonGreen, fontFamily: 'monospace', fontWeight: '900', fontSize: 28, letterSpacing: 8 },
-  pinSubtitle: { color: C.agedWhite, fontFamily: 'monospace', fontSize: 13, marginTop: 8 },
+  pinSubtitle: { color: R.cream, fontFamily: B.font, fontSize: fp(2.2), marginTop: 8, letterSpacing: 0.5, textTransform: 'uppercase' },
   pinDisplay: { flexDirection: 'row', justifyContent: 'center', gap: 16, marginBottom: 16 },
-  pinDot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: C.neonGreen },
-  pinDotFilled: { backgroundColor: C.neonGreen },
-  pinDotError: { borderColor: C.danger, backgroundColor: C.danger },
-  pinError: { color: C.danger, fontFamily: 'monospace', fontSize: 12, textAlign: 'center', marginBottom: 8 },
-  confirmBtn: { backgroundColor: C.neonGreen, margin: 24, padding: 18, alignItems: 'center' },
-  btnDisabled: { opacity: 0.35 },
-  confirmBtnText: { color: C.black, fontFamily: 'monospace', fontWeight: '900', fontSize: 16, letterSpacing: 4 },
+  pinDot: { width: 18, height: 18, borderRadius: 9, borderWidth: 3, borderColor: R.yellow },
+  pinDotFilled: { backgroundColor: R.yellow, borderColor: R.navy },
+  pinDotError: { borderColor: R.coral, backgroundColor: R.coral },
+  pinError: { color: R.coral, fontFamily: B.font, fontSize: fp(2.4), textAlign: 'center', marginBottom: 8, letterSpacing: 0.5, textTransform: 'uppercase' },
+  keyboardDock: { flexShrink: 0 },
 
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: C.darkGray,
+    borderBottomWidth: 4,
+    borderBottomColor: R.pink,
+    backgroundColor: R.navy,
   },
-  topTitle: { color: C.neonGreen, fontFamily: 'monospace', fontWeight: '900', fontSize: 18, letterSpacing: 6 },
-  topClock: { color: C.textDim, fontFamily: 'monospace', fontSize: 11, letterSpacing: 1, flex: 1, textAlign: 'center' },
-  closeBtn: { color: C.textDim, fontFamily: 'monospace', fontSize: 13, letterSpacing: 2 },
+  topTitle: { color: R.yellow, fontFamily: B.font, fontWeight: B.fontWeight, fontSize: 18, letterSpacing: 6, textTransform: 'uppercase' },
+  topClock: { color: R.cream, fontFamily: B.font, fontSize: fp(2.2), letterSpacing: 1, flex: 1, textAlign: 'center', textTransform: 'uppercase' },
+  closeBtn: { color: R.pink, fontFamily: B.font, fontSize: 13, letterSpacing: 2, textTransform: 'uppercase' },
 
-  tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: C.darkGray },
+  tabs: { flexDirection: 'row', borderBottomWidth: 3, borderBottomColor: R.navy, backgroundColor: R.navyDeep },
   tab: { flex: 1, paddingVertical: 14, alignItems: 'center' },
-  tabActive: { borderBottomWidth: 2, borderBottomColor: C.neonGreen },
-  tabText: { color: C.textDim, fontFamily: 'monospace', fontSize: 11, letterSpacing: 2 },
-  tabTextActive: { color: C.neonGreen },
+  tabActive: { borderBottomWidth: 4, borderBottomColor: R.yellow },
+  tabText: { color: R.cream, fontFamily: B.font, fontSize: 11, letterSpacing: 2, textTransform: 'uppercase', opacity: 0.65 },
+  tabTextActive: { color: R.yellow, opacity: 1 },
 
   content: { flex: 1, padding: 20 },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  sectionTitle: { color: C.agedWhite, fontFamily: 'monospace', fontWeight: '900', fontSize: 13, letterSpacing: 3, marginBottom: 16 },
-  exportBtn: { color: C.neonGreen, fontFamily: 'monospace', fontSize: 12, letterSpacing: 2 },
+  sectionTitle: { color: R.cream, fontFamily: B.font, fontWeight: B.fontWeight, fontSize: 13, letterSpacing: 3, textTransform: 'uppercase', marginBottom: 16 },
+  exportBtn: { color: R.yellow, fontFamily: B.font, fontSize: 12, letterSpacing: 2, textTransform: 'uppercase' },
 
-  emptyText: { color: C.textDim, fontFamily: 'monospace', fontSize: 13, textAlign: 'center', marginTop: 32 },
-  rankRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.darkGray },
-  rankPos: { color: C.textDim, fontFamily: 'monospace', fontSize: 14, minWidth: 36 },
+  emptyText: { color: R.cream, fontFamily: B.font, fontSize: 13, textAlign: 'center', marginTop: 32, letterSpacing: 0.5, textTransform: 'uppercase', opacity: 0.8 },
+  rankRow: {
+    flexDirection: 'row', alignItems: 'center', paddingVertical: 12,
+    borderBottomWidth: 2, borderBottomColor: R.navy,
+    backgroundColor: R.cream, borderRadius: 10, marginBottom: 6, paddingHorizontal: 10,
+  },
+  rankPos: { color: R.navy, fontFamily: B.font, fontSize: 14, minWidth: 36, fontWeight: B.fontWeight },
   rankInfo: { flex: 1 },
-  rankName: { color: C.agedWhite, fontFamily: 'monospace', fontWeight: '700', fontSize: 13 },
-  rankSub: { color: C.textDim, fontFamily: 'monospace', fontSize: 10, marginTop: 2 },
-  rankScore: { color: C.neonGreen, fontFamily: 'monospace', fontWeight: '900', fontSize: 16 },
+  rankName: { color: R.navy, fontFamily: B.font, fontWeight: B.fontWeightMedium, fontSize: 13 },
+  rankSub: { color: R.navy, fontFamily: B.font, fontSize: 10, marginTop: 2, opacity: 0.75 },
+  rankScore: { color: R.pink, fontFamily: B.font, fontWeight: B.fontWeight, fontSize: 16 },
 
-  /* header da seção prêmios */
-  premiosHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
+  premiosHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
   addBtn: {
-    backgroundColor: C.neonGreen,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 2,
+    backgroundColor: R.yellow, paddingHorizontal: 14, paddingVertical: 8,
+    borderRadius: 10, borderWidth: 3, borderColor: R.navy,
   },
-  addBtnText: {
-    color: C.black,
-    fontFamily: 'monospace',
-    fontWeight: '900',
-    fontSize: 13,
-    letterSpacing: 1,
-  },
+  addBtnText: { color: R.navy, fontFamily: B.font, fontWeight: B.fontWeight, fontSize: 13, letterSpacing: 1 },
 
-  /* card de prêmio */
   premioRow: {
-    borderWidth: 1, borderColor: C.darkGray, padding: 16, marginBottom: 16,
+    borderWidth: 3, borderColor: R.navy, padding: 16, marginBottom: 16,
+    backgroundColor: R.cream, borderRadius: 12,
   },
   premioCardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: C.darkGray,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    marginBottom: 12, paddingBottom: 10, borderBottomWidth: 2, borderBottomColor: R.navy,
   },
-  premioCardNum: {
-    color: C.neonGreen,
-    fontFamily: 'monospace',
-    fontWeight: '900',
-    fontSize: 11,
-    letterSpacing: 3,
-  },
-  deleteBtn: {
-    borderWidth: 1,
-    borderColor: C.danger,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 2,
-  },
-  deleteBtnText: {
-    color: C.danger,
-    fontFamily: 'monospace',
-    fontWeight: '700',
-    fontSize: 11,
-    letterSpacing: 1,
-  },
+  premioCardNum: { color: R.pink, fontFamily: B.font, fontWeight: B.fontWeight, fontSize: 11, letterSpacing: 3 },
+  deleteBtn: { borderWidth: 2, borderColor: R.coral, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 },
+  deleteBtnText: { color: R.coral, fontFamily: B.font, fontWeight: B.fontWeightMedium, fontSize: 11, letterSpacing: 1 },
   premioInputRow: { marginBottom: 10 },
-  premioLabel: { color: C.textDim, fontFamily: 'monospace', fontSize: 10, letterSpacing: 2, marginBottom: 4 },
+  premioLabel: { color: R.navy, fontFamily: B.font, fontSize: 10, letterSpacing: 2, marginBottom: 4, fontWeight: B.fontWeightMedium },
   premioInput: {
-    backgroundColor: C.darkGray, color: C.agedWhite, fontFamily: 'monospace',
-    fontSize: 13, padding: 10, borderWidth: 1, borderColor: C.mediumGray,
+    backgroundColor: R.cream, color: R.navy, fontFamily: B.font,
+    fontSize: 13, padding: 10, borderWidth: 2, borderColor: R.navy, borderRadius: 8,
+    letterSpacing: 0.5, textTransform: 'uppercase',
   },
   premioRangeRow: { flexDirection: 'row', gap: 8 },
   premioInputSmall: {
-    backgroundColor: C.darkGray, color: C.agedWhite, fontFamily: 'monospace',
-    fontSize: 13, padding: 10, borderWidth: 1, borderColor: C.mediumGray,
+    backgroundColor: R.cream, color: R.navy, fontFamily: B.font,
+    fontSize: 13, padding: 10, borderWidth: 2, borderColor: R.navy, borderRadius: 8,
+    letterSpacing: 0.5, textTransform: 'uppercase',
   },
 
-  saveBtn: { backgroundColor: C.neonGreen, padding: 18, alignItems: 'center', marginTop: 8 },
-  saveBtnText: { color: C.black, fontFamily: 'monospace', fontWeight: '900', fontSize: 14, letterSpacing: 3 },
+  saveBtn: {
+    backgroundColor: R.yellow, padding: 18, alignItems: 'center', marginTop: 8,
+    borderWidth: 3, borderColor: R.navy, borderRadius: 12,
+  },
+  saveBtnText: { color: R.navy, fontFamily: B.font, fontWeight: B.fontWeight, fontSize: 14, letterSpacing: 3 },
 
   cfgRow: { marginBottom: 20 },
-  cfgLabel: { color: C.textDim, fontFamily: 'monospace', fontSize: 11, letterSpacing: 2, marginBottom: 6 },
+  cfgLabel: { color: R.cream, fontFamily: B.font, fontSize: 11, letterSpacing: 2, marginBottom: 6 },
   cfgInput: {
-    backgroundColor: C.darkGray, color: C.agedWhite, fontFamily: 'monospace',
-    fontSize: 16, padding: 12, borderWidth: 1, borderColor: C.mediumGray,
+    backgroundColor: R.cream, color: R.navy, fontFamily: B.font,
+    fontSize: 16, padding: 12, borderWidth: 2, borderColor: R.navy, borderRadius: 8,
+    letterSpacing: 0.5, textTransform: 'uppercase',
   },
-  cfgDivider: { height: 1, backgroundColor: C.darkGray, marginVertical: 20 },
-  cfgNote: { color: C.textDim, fontFamily: 'monospace', fontSize: 11, lineHeight: 18 },
+  cfgDivider: { height: 2, backgroundColor: R.pink, marginVertical: 20, opacity: 0.5 },
+  cfgNote: { color: R.cream, fontFamily: B.font, fontSize: fp(2.2), lineHeight: fp(3) },
 
-  statusBadge: { borderWidth: 1, borderColor: C.warning, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 2 },
-  statusDone:  { borderColor: C.neonGreen },
-  statusText:  { color: C.warning, fontFamily: 'monospace', fontSize: 9, letterSpacing: 1 },
+  statusBadge: { borderWidth: 2, borderColor: R.yellow, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  statusDone: { borderColor: R.green },
+  statusText: { color: R.yellow, fontFamily: B.font, fontSize: 9, letterSpacing: 1 },
 
-  sessaoRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.darkGray },
-  sessaoNome: { color: C.neonGreen, fontFamily: 'monospace', fontWeight: '900', fontSize: 12, letterSpacing: 2, flex: 1, textAlign: 'right' },
+  sessaoRow: {
+    flexDirection: 'row', alignItems: 'center', paddingVertical: 12,
+    borderBottomWidth: 2, borderBottomColor: R.navy, backgroundColor: R.cream,
+    borderRadius: 10, marginBottom: 6, paddingHorizontal: 10,
+  },
+  sessaoNome: { color: R.pink, fontFamily: B.font, fontWeight: B.fontWeight, fontSize: 12, letterSpacing: 2, flex: 1, textAlign: 'right' },
 
-  dadosNote: { color: C.textDim, fontFamily: 'monospace', fontSize: 11, marginBottom: 14, lineHeight: 17 },
+  dadosNote: { color: R.cream, fontFamily: B.font, fontSize: 11, marginBottom: 14, lineHeight: 17, letterSpacing: 0.5, textTransform: 'uppercase' },
   dadosBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    borderWidth: 1, borderColor: C.neonGreen,
-    paddingVertical: 14, paddingHorizontal: 16,
-    marginBottom: 8,
+    borderWidth: 3, borderColor: R.yellow, backgroundColor: R.navyDeep,
+    paddingVertical: 14, paddingHorizontal: 16, marginBottom: 8, borderRadius: 12,
   },
-  dadosBtnImport: { borderColor: C.mediumGray },
-  dadosBtnText: { color: C.agedWhite, fontFamily: 'monospace', fontSize: 13 },
-  dadosBtnIcon: { color: C.neonGreen, fontFamily: 'monospace', fontWeight: '900', fontSize: 18 },
+  dadosBtnImport: { borderColor: R.pink },
+  dadosBtnText: { color: R.cream, fontFamily: B.font, fontSize: 13 },
+  dadosBtnIcon: { color: R.yellow, fontFamily: B.font, fontWeight: B.fontWeight, fontSize: 18 },
 })

@@ -1,5 +1,6 @@
 import React, { useRef, useEffect } from 'react'
 import { TouchableOpacity, Animated, StyleSheet, Image } from 'react-native'
+import { R } from '../theme'
 import { CARD_BACK } from '../gameAssets'
 
 export type CardData = {
@@ -70,6 +71,8 @@ const styles = StyleSheet.create({
     height: '100%',
     overflow: 'hidden',
     borderRadius: 6,
+    borderWidth: 3,
+    borderColor: R.pink,
   },
   img: {
     width: '100%',

@@ -1,40 +1,112 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native'
-import { C } from '../theme'
+import {
+  View,
+  Text,
+  StyleSheet,
+  Animated,
+  ImageBackground,
+  ScrollView,
+  Platform,
+} from 'react-native'
+import { R } from '../theme'
 import { B } from '../brand'
 import { wp, hp, fp } from '../scale'
 import { Cadastro, Partida, Premio } from '../types'
 import { getPremios, decrementEstoque, saveResgate, getRanking, getResgates } from '../db/storage'
+import { BG_JOGO } from '../gameAssets'
+import { RetroButton, RetroPanel, RetroDecor } from '../components/retro'
+import { handLabel, serifSubDark } from '../retro/styles'
 
 type Props = { cadastro: Cadastro; partida: Partida; onPlayAgain: () => void; onHome: () => void }
 
-export default function PremiacaoScreen({ cadastro, partida, onPlayAgain, onHome }: Props) {
+function StatCard({ label, value, bg }: { label: string; value: string; bg: string }) {
+  return (
+    <View style={[s.statCard, { backgroundColor: bg }]}>
+      <Text style={s.statCardLabel}>{label}</Text>
+      <Text style={s.statCardValue}>{value}</Text>
+    </View>
+  )
+}
+
+function AchievementContent({
+  loading,
+  jaParticipou,
+  premio,
+  semEstoque,
+}: {
+  loading: boolean
+  jaParticipou: boolean
+  premio: Premio | null
+  semEstoque: boolean
+}) {
+  if (loading) {
+    return <Text style={s.loadingTxt}>Preparando o desafio...</Text>
+  }
+
+  return (
+    <>
+      <Text style={s.achievementIcon}>
+        {jaParticipou ? '🏅' : premio ? '🎁' : semEstoque ? '😅' : '⭐'}
+      </Text>
+
+      <Text style={s.achievementTitle}>Parabéns!</Text>
+
+      <Text style={[serifSubDark, s.achievementLead]}>
+        Seu resultado foi registrado com sucesso.
+      </Text>
+
+      {jaParticipou ? (
+        <View style={s.achievementExtra}>
+          <Text style={s.achievementHighlight}>Prêmio já resgatado</Text>
+          <Text style={[serifSubDark, s.achievementDetail]}>
+            Você já recebeu seu prêmio anteriormente, mas sua pontuação foi atualizada no ranking.
+          </Text>
+        </View>
+      ) : premio ? (
+        <View style={s.achievementExtra}>
+          <Text style={s.achievementHighlight}>{premio.nome}</Text>
+          <Text style={[serifSubDark, s.achievementDetail]}>{premio.descricao}</Text>
+          <Text style={[handLabel, s.handHint]}>Apresente esta tela ao atendente</Text>
+        </View>
+      ) : (
+        <View style={s.achievementExtra}>
+          <Text style={s.achievementHighlight}>
+            {semEstoque ? 'Estoque esgotado!' : 'Boa tentativa!'}
+          </Text>
+          <Text style={[serifSubDark, s.achievementDetail]}>
+            {semEstoque
+              ? 'Todos os prêmios foram distribuídos.'
+              : 'Continue jogando para ganhar!'}
+          </Text>
+        </View>
+      )}
+    </>
+  )
+}
+
+export default function PremiacaoScreen({ cadastro, partida, onPlayAgain: _onPlayAgain, onHome }: Props) {
   const [premio, setPremio] = useState<Premio | null>(null)
   const [semEstoque, setSemEstoque] = useState(false)
-  const [jaParticipou, setJaParticipou] = useState(false)   // jogador já resgatou prêmio antes
+  const [jaParticipou, setJaParticipou] = useState(false)
   const [ranking, setRanking] = useState(0)
   const [loading, setLoading] = useState(true)
 
-  const fadeAnim  = useRef(new Animated.Value(0)).current
+  const fadeAnim = useRef(new Animated.Value(0)).current
   const scaleAnim = useRef(new Animated.Value(0.92)).current
 
   useEffect(() => { loadData() }, [])
 
   const loadData = async () => {
-    // ranking: melhor posição do jogador entre todas as pontuações
     const top = await getRanking(9999)
     const pos = top.findIndex(p => p.cadastroId === cadastro.id)
     setRanking(pos >= 0 ? pos + 1 : top.length + 1)
 
-    // verifica se já resgatou prêmio em partida anterior
     const resgates = await getResgates()
     const jaResgatou = resgates.some(r => r.cadastroId === cadastro.id)
 
     if (jaResgatou) {
-      // jogador retornou — pode melhorar ranking mas não ganha novo prêmio
       setJaParticipou(true)
     } else {
-      // primeira vez — verifica e concede prêmio normalmente
       const premios = await getPremios()
       const match = premios
         .sort((a, b) => b.faixaMin - a.faixaMin)
@@ -62,178 +134,330 @@ export default function PremiacaoScreen({ cadastro, partida, onPlayAgain, onHome
 
     setLoading(false)
     Animated.parallel([
-      Animated.timing(fadeAnim,  { toValue: 1, duration: 500, useNativeDriver: false }),
+      Animated.timing(fadeAnim, { toValue: 1, duration: 500, useNativeDriver: false }),
       Animated.spring(scaleAnim, { toValue: 1, friction: 7, useNativeDriver: false }),
     ]).start()
   }
 
-  const msg = `🎉 Joguei o JOGO DA MEMÓRIA do Vanderale e fiz ${partida.pontuacao} pontos! Estou em ${ranking}º lugar!`
-
   return (
-    <View style={s.root}>
-      {/* ── TICKET ─────────────────────────────────────── flex: 1 */}
-      <Animated.View style={[s.ticket, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
+    <ImageBackground source={BG_JOGO} style={s.root} resizeMode="cover">
+      <View style={s.overlay} pointerEvents="none" />
 
-        {/* Logo — flex 12 */}
-        <View style={s.logoSection}>
-          <View style={s.logoWrapper}><View style={s.logoBox}>
-            {B.logoLines.map((line, i) => (
-              <Text key={i} style={s.logoLine}>{line}</Text>
-            ))}
-          </View></View>
+      {/* ── Compact header — logo only ─────────────────────────────── */}
+      <View style={s.header}>
+        <View style={s.miniLogoBox}>
+          {B.logoLines.map((line, i) => (
+            <Text key={i} style={s.miniLogoLine}>{line}</Text>
+          ))}
         </View>
-
-        {/* Parabéns — flex 14 */}
-        <View style={s.parabensSection}>
-          <View style={s.parabensRow}>
-            <Text style={s.bolt}>⚡</Text>
-            <Text style={s.parabensText}>PARABÉNS!</Text>
-            <Text style={s.bolt}>⚡</Text>
-          </View>
-          <Text style={s.incrivel}>VOCÊ É INCRÍVEL!</Text>
-        </View>
-
-        {/* Gift + label — bloco unificado flex 22 */}
-        <View style={s.giftBlock}>
-          {/* label SEU PRÊMIO */}
-          <View style={s.premioLabelRow}>
-            <View style={s.premioLine} />
-            <View style={s.premioLabelBox}><Text style={s.premioLabelTxt}>SEU PRÊMIO</Text></View>
-            <View style={s.premioLine} />
-          </View>
-          {/* caixa do prêmio */}
-          <View style={s.giftSection}>
-            {loading ? (
-              <Text style={s.loadingTxt}>Calculando...</Text>
-            ) : jaParticipou ? (
-              <>
-                <Text style={s.giftEmoji}>🏅</Text>
-                <Text style={s.giftName}>RANKING ATUALIZADO!</Text>
-                <Text style={s.giftDesc}>Você já resgatou seu prêmio anteriormente.</Text>
-                <Text style={s.giftInstr}>Sua melhor pontuação conta no ranking geral</Text>
-              </>
-            ) : premio ? (
-              <>
-                <Text style={s.giftEmoji}>🎁</Text>
-                <Text style={s.giftName}>{premio.nome}</Text>
-                <Text style={s.giftDesc}>{premio.descricao}</Text>
-                <Text style={s.giftInstr}>Apresente esta tela ao atendente</Text>
-              </>
-            ) : (
-              <>
-                <Text style={s.giftEmoji}>{semEstoque ? '😅' : '💪'}</Text>
-                <Text style={s.giftName}>{semEstoque ? 'Estoque esgotado!' : 'Boa tentativa!'}</Text>
-                <Text style={s.giftDesc}>{semEstoque ? 'Todos os prêmios foram distribuídos' : 'Continue jogando para ganhar!'}</Text>
-              </>
-            )}
-          </View>
-        </View>
-
-        {/* Stats — flex 14 */}
-        <View style={s.statsRow}>
-          <View style={s.statCell}>
-            <Text style={s.statLbl}>SUA{'\n'}PONTUAÇÃO</Text>
-            <Text style={s.statVal}>{partida.pontuacao}</Text>
-          </View>
-          <View style={s.statDiv} />
-          <View style={s.statCell}>
-            <Text style={s.statLbl}>SEU{'\n'}RANKING</Text>
-            <Text style={s.statVal}>{ranking}º</Text>
-          </View>
-          <View style={s.statDiv} />
-          <View style={s.statCell}>
-            <Text style={s.statLbl}>PARES{'\n'}ACERTOS</Text>
-            <Text style={s.statVal}>{partida.pares}/6</Text>
-          </View>
-        </View>
-
-        {/* Share — flex 14 */}
-        <View style={s.shareSection}>
-          <View style={s.shareHeaderRow}>
-            <View style={s.shareLine} />
-            <Text style={s.shareTitle}>COMPARTILHE!</Text>
-            <View style={s.shareLine} />
-          </View>
-          <Text style={s.shareEmoji}>📸</Text>
-          <Text style={s.shareMsg}>
-            Tire uma foto com o seu brinde{'\n'}e marque a gente no Instagram!
-          </Text>
-          <Text style={s.shareHandle}>{B.handleInstagram}</Text>
-          <Text style={s.hopIcon}>🌿</Text>
-        </View>
-      </Animated.View>
-
-      {/* ── AÇÕES ─────────────────────────────────────── flex: 0 */}
-      <View style={s.actions}>
-        <TouchableOpacity style={s.btnPri} onPress={onHome}>
-          <Text style={s.btnPriTxt}>INÍCIO</Text>
-        </TouchableOpacity>
       </View>
-    </View>
+
+      <ScrollView
+        style={s.scroll}
+        contentContainerStyle={s.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* ── Main title ───────────────────────────────────────────── */}
+        <View style={s.titleSection}>
+          <RetroDecor />
+          <View style={s.titleStars}>
+            <Text style={s.titleStar}>★</Text>
+            <Text style={s.titleStarAlt}>✦</Text>
+            <Text style={s.titleStar}>★</Text>
+          </View>
+          <Text style={s.mainTitle}>Desafio concluído!</Text>
+          <Text style={s.titleSub}>Você acertou todos os pares!</Text>
+        </View>
+
+        {/* ── Achievement card ─────────────────────────────────────── */}
+        <Animated.View style={[s.achievementWrap, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
+          <RetroPanel style={s.achievementPanel}>
+            <AchievementContent
+              loading={loading}
+              jaParticipou={jaParticipou}
+              premio={premio}
+              semEstoque={semEstoque}
+            />
+          </RetroPanel>
+        </Animated.View>
+
+        {/* ── Result summary ───────────────────────────────────────── */}
+        <View style={s.statsRow}>
+          <StatCard label="PONTOS" value={String(partida.pontuacao)} bg={R.yellow} />
+          <StatCard label="RANKING" value={`${ranking}º`} bg={R.pink} />
+          <StatCard label="PARES" value={`${partida.pares}/6`} bg={R.cream} />
+        </View>
+
+        {/* ── Share card ───────────────────────────────────────────── */}
+        <RetroPanel variant="navy" style={s.sharePanel}>
+          <Text style={s.shareTitle}>COMPARTILHE!</Text>
+          <Text style={s.shareMsg}>Tire uma foto com seu prêmio e marque a gente!</Text>
+          <Text style={s.shareHandle}>{B.handleInstagram}</Text>
+        </RetroPanel>
+
+        {/* ── Footer ───────────────────────────────────────────────── */}
+        <Text style={s.footerText}>
+          Obrigado por jogar o Desafio da Memória do {B.nomeBa}!
+        </Text>
+      </ScrollView>
+
+      {/* ── Single action ──────────────────────────────────────────── */}
+      <View style={s.actions}>
+        <RetroButton
+          label="Início"
+          onPress={onHome}
+          variant="dark"
+          style={s.homeBtn}
+          textStyle={s.homeBtnText}
+        />
+      </View>
+    </ImageBackground>
   )
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: B.bg },
-
-  ticket: {
-    flex: 1,
-    backgroundColor: '#e8e0d0',
-    marginHorizontal: wp(4),
-    marginTop: hp(1.5),
-    borderWidth: 3,
-    borderColor: '#111',
+  root: { flex: 1, backgroundColor: R.dark },
+  overlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(5,5,5,0.55)',
   },
 
-  /* logo */
-  logoSection: { flex: 10, alignItems: 'center', justifyContent: 'center' },
-  logoWrapper: { borderWidth: 3, borderColor: '#111', backgroundColor: '#e8e0d0', padding: 3 },
-  logoBox: { borderWidth: 3, borderColor: '#111', paddingHorizontal: wp(4), paddingVertical: hp(0.3), alignItems: 'center' },
-  logoLine: { fontFamily: B.font, fontWeight: '900', fontSize: fp(5.5), color: '#111', letterSpacing: 4, lineHeight: fp(6.5) },
+  header: {
+    paddingVertical: hp(0.8),
+    paddingHorizontal: fp(1.5),
+    zIndex: 2,
+  },
+  miniLogoBox: {
+    borderWidth: 3,
+    borderColor: R.pink,
+    backgroundColor: R.yellow,
+    paddingHorizontal: fp(1.2),
+    paddingVertical: fp(0.4),
+    alignSelf: 'flex-start',
+    alignItems: 'center',
+  },
+  miniLogoLine: {
+    fontFamily: B.font,
+    fontWeight: B.fontWeight,
+    fontSize: fp(2.9),
+    color: R.cream,
+    letterSpacing: 1,
+    lineHeight: fp(3.7),
+    textTransform: 'uppercase',
+  },
 
-  /* parabéns */
-  parabensSection: { flex: 11, alignItems: 'center', justifyContent: 'center' },
-  parabensRow: { flexDirection: 'row', alignItems: 'center', gap: wp(2) },
-  bolt: { color: C.neonGreen, fontSize: fp(3.5) },
-  parabensText: { fontFamily: B.font, fontWeight: '900', fontSize: fp(8), color: C.neonGreen, letterSpacing: 2, textShadowColor: 'rgba(57,255,20,0.4)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 },
-  incrivel: { fontFamily: B.font, fontWeight: '700', fontSize: fp(2.8), color: '#333', letterSpacing: 3, marginTop: hp(0.3) },
+  scroll: { flex: 1 },
+  scrollContent: {
+    paddingHorizontal: wp(4),
+    paddingTop: hp(1),
+    paddingBottom: hp(2),
+    gap: hp(1.6),
+  },
 
-  /* gift block = label + caixa, unificados */
-  giftBlock: { flex: 26, marginHorizontal: wp(4), justifyContent: 'flex-start' },
-  premioLabelRow: { flexDirection: 'row', alignItems: 'center', marginBottom: hp(0.6) },
-  premioLine: { flex: 1, height: 1, backgroundColor: '#444' },
-  premioLabelBox: { backgroundColor: C.neonGreen, paddingHorizontal: wp(3), paddingVertical: hp(0.5), marginHorizontal: wp(2) },
-  premioLabelTxt: { fontFamily: B.font, fontWeight: '900', fontSize: fp(2.2), color: '#111', letterSpacing: 2 },
+  titleSection: {
+    alignItems: 'center',
+    paddingVertical: hp(1.4),
+    paddingHorizontal: fp(2),
+    position: 'relative',
+    minHeight: hp(16),
+    justifyContent: 'center',
+  },
+  titleStars: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: fp(2.4),
+    marginBottom: hp(0.8),
+  },
+  titleStar: { color: R.yellow, fontSize: fp(3.4) },
+  titleStarAlt: { color: R.pink, fontSize: fp(3.8) },
+  mainTitle: {
+    fontFamily: B.font,
+    fontWeight: B.fontWeight,
+    fontSize: fp(6),
+    color: R.cream,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    textAlign: 'center',
+    lineHeight: fp(7.2),
+  },
+  titleSub: {
+    fontFamily: B.font,
+    fontSize: fp(2.9),
+    color: R.cream,
+    letterSpacing: 0.5,
+    marginTop: hp(1),
+    textAlign: 'center',
+    textTransform: 'uppercase',
+    lineHeight: fp(3.6),
+  },
 
-  /* gift */
-  giftSection: { flex: 1, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#444', backgroundColor: '#f0ebe0', paddingVertical: hp(1) },
-  giftEmoji: { fontSize: fp(9) },
-  giftName: { fontFamily: B.font, fontWeight: '900', fontSize: fp(3.5), color: '#111', textAlign: 'center', letterSpacing: 2, marginTop: hp(0.5) },
-  giftDesc: { fontFamily: B.font, fontSize: fp(2), color: '#555', textAlign: 'center', marginTop: hp(0.3), paddingHorizontal: wp(2) },
-  giftInstr: { fontFamily: B.font, fontSize: fp(1.8), color: '#777', textAlign: 'center', fontStyle: 'italic', marginTop: hp(0.4) },
-  loadingTxt: { color: '#888', fontFamily: B.font, fontSize: fp(2.2) },
+  achievementWrap: { width: '100%' },
+  achievementPanel: {
+    alignItems: 'center',
+    paddingVertical: hp(2.6),
+    paddingHorizontal: wp(3),
+    gap: hp(1),
+  },
+  achievementIcon: { fontSize: fp(12), marginBottom: hp(0.5) },
+  achievementTitle: {
+    fontFamily: B.font,
+    fontWeight: B.fontWeight,
+    fontSize: fp(4.2),
+    color: R.navy,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    textAlign: 'center',
+    lineHeight: fp(5),
+  },
+  achievementLead: {
+    textAlign: 'center',
+    marginTop: hp(0.5),
+    fontSize: fp(2.6),
+    lineHeight: fp(3.8),
+  },
+  achievementExtra: {
+    width: '100%',
+    alignItems: 'center',
+    marginTop: hp(0.8),
+    paddingTop: hp(1.2),
+    borderTopWidth: 3,
+    borderTopColor: R.navy,
+    gap: hp(0.6),
+  },
+  achievementHighlight: {
+    fontFamily: B.font,
+    fontWeight: B.fontWeight,
+    fontSize: fp(3.6),
+    color: R.navy,
+    textAlign: 'center',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+  },
+  achievementDetail: {
+    textAlign: 'center',
+    fontSize: fp(2.6),
+    lineHeight: fp(3.6),
+    paddingHorizontal: wp(2),
+  },
+  handHint: { marginTop: hp(0.5), textAlign: 'center', fontSize: fp(2.9) },
+  loadingTxt: {
+    color: R.navy,
+    fontFamily: B.font,
+    fontSize: fp(3.6),
+    textAlign: 'center',
+    paddingVertical: hp(2.4),
+  },
 
-  /* stats */
-  statsRow: { flex: 13, flexDirection: 'row', marginHorizontal: wp(4), marginTop: hp(0.5), borderWidth: 2, borderColor: '#444' },
-  statCell: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  statLbl: { fontFamily: B.font, fontSize: fp(1.8), color: '#555', textAlign: 'center', textTransform: 'uppercase', letterSpacing: 0.5 },
-  statVal: { fontFamily: B.font, fontWeight: '900', fontSize: fp(5.5), color: '#111', marginTop: hp(0.3) },
-  statDiv: { width: 1, backgroundColor: '#444', marginVertical: hp(1) },
+  statsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: wp(2),
+    justifyContent: 'center',
+  },
+  statCard: {
+    flexGrow: 1,
+    flexBasis: '28%',
+    minWidth: wp(26),
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: hp(1.4),
+    paddingHorizontal: wp(2),
+    borderWidth: 4,
+    borderColor: R.navy,
+    borderRadius: 12,
+    ...Platform.select({
+      web: { boxShadow: `4px 4px 0 ${R.navy}` } as object,
+      default: {
+        shadowColor: R.navy,
+        shadowOffset: { width: 4, height: 4 },
+        shadowOpacity: 1,
+        shadowRadius: 0,
+        elevation: 4,
+      },
+    }),
+  },
+  statCardLabel: {
+    fontFamily: B.font,
+    fontSize: fp(2.4),
+    color: R.navy,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    marginBottom: hp(0.4),
+  },
+  statCardValue: {
+    fontFamily: B.font,
+    fontWeight: B.fontWeight,
+    fontSize: fp(5),
+    color: R.navy,
+    textTransform: 'uppercase',
+  },
 
-  /* share */
-  shareSection: { flex: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: wp(6) },
-  shareHeaderRow: { flexDirection: 'row', alignItems: 'center', width: '100%', marginBottom: hp(0.8) },
-  shareLine: { flex: 1, height: 1, backgroundColor: '#888' },
-  shareTitle: { fontFamily: B.font, fontWeight: '700', fontSize: fp(2), color: '#444', letterSpacing: 2, marginHorizontal: wp(2), textAlign: 'center', textTransform: 'uppercase' },
-  shareEmoji: { fontSize: fp(5), marginBottom: hp(0.5) },
-  shareMsg: { fontFamily: B.font, fontSize: fp(2.2), color: '#555', textAlign: 'center', lineHeight: fp(3.5) },
-  shareHandle: { fontFamily: B.font, fontWeight: '900', fontSize: fp(3.5), color: C.neonGreen, letterSpacing: 2, marginTop: hp(0.6), textShadowColor: 'rgba(52,235,18,0.4)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 6 },
-  hopIcon: { fontSize: fp(3), opacity: 0.5, marginTop: hp(0.5) },
+  sharePanel: {
+    alignItems: 'center',
+    paddingVertical: hp(2),
+    gap: hp(0.5),
+  },
+  shareTitle: {
+    fontFamily: B.font,
+    fontWeight: B.fontWeight,
+    fontSize: fp(3.1),
+    color: R.yellow,
+    letterSpacing: 2,
+    textTransform: 'uppercase',
+  },
+  shareMsg: {
+    fontFamily: B.font,
+    fontSize: fp(2.6),
+    color: R.cream,
+    textAlign: 'center',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+    lineHeight: fp(3.8),
+    paddingHorizontal: wp(2),
+  },
+  shareHandle: {
+    fontFamily: B.font,
+    fontWeight: B.fontWeight,
+    fontSize: fp(4.1),
+    color: R.pink,
+    letterSpacing: 2,
+    marginTop: hp(0.5),
+  },
 
-  /* ações */
-  actions: { flexDirection: 'row', padding: wp(4), gap: wp(3), paddingBottom: hp(1.5) },
-  btnSec: { flex: 1, borderWidth: 2, borderColor: C.neonGreen, padding: hp(1.8), alignItems: 'center' },
-  btnSecTxt: { color: C.neonGreen, fontFamily: B.font, fontWeight: '900', fontSize: fp(2.2), letterSpacing: 2 },
-  btnPri: { flex: 1, backgroundColor: C.neonGreen, padding: hp(1.8), alignItems: 'center' },
-  btnPriTxt: { color: C.black, fontFamily: B.font, fontWeight: '900', fontSize: fp(2.2), letterSpacing: 2 },
+  footerText: {
+    fontFamily: B.font,
+    fontSize: fp(2.4),
+    color: R.cream,
+    textAlign: 'center',
+    letterSpacing: 0.5,
+    lineHeight: fp(3.6),
+    paddingHorizontal: wp(2),
+    opacity: 0.9,
+  },
+
+  actions: {
+    paddingHorizontal: wp(4),
+    paddingTop: hp(0.8),
+    paddingBottom: hp(1.8),
+    backgroundColor: 'rgba(5,5,5,0.65)',
+    zIndex: 2,
+  },
+  homeBtn: {
+    width: '100%',
+    borderColor: R.cream,
+    ...Platform.select({
+      web: { boxShadow: `5px 5px 0 ${R.pink}` } as object,
+      default: {
+        shadowColor: R.pink,
+        shadowOffset: { width: 5, height: 5 },
+        shadowOpacity: 1,
+        shadowRadius: 0,
+        elevation: 6,
+      },
+    }),
+  },
+  homeBtnText: {
+    fontSize: fp(3.6),
+    letterSpacing: 4,
+  },
 })
