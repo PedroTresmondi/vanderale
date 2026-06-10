@@ -11,7 +11,8 @@
       "name": "Expo Web",
       "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
       "runtimeArgs": ["node_modules\\expo\\bin\\cli", "start", "--web", "--clear"],
-      "port": 8081
+      "port": 8081,
+      "autoPort": false
     },
     {
       "name": "Expo Android",
